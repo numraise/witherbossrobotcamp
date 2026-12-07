@@ -54,9 +54,15 @@ const coop=initCoop({THREE,scene,camera,renderer:{},mobGroundY:()=>0,loadGLBMode
  // A lethal hit ends the round immediately and exposes scores on mobile and admin.
  getGame().boss.hp=1;getGame().boss.hidden=false;getGame().boss.altitude=0;fighter.hp=100;fighter.attackAt=0;fighter.x=0;fighter.z=0;
  assert.equal(performAction(getGame(),fighter,'attack',Date.now()).ok,true);
- await p.waitForSelector('#battle-leaderboard:not([hidden])');await player.waitForSelector('#battle-leaderboard:not([hidden])');
+ await p.waitForTimeout(400);assert.equal(await p.locator('#battle-leaderboard').isVisible(),false);await p.waitForSelector('#battle-leaderboard:not([hidden])');await player.waitForSelector('#battle-leaderboard:not([hidden])');
  assert.ok(Number(await player.locator('#battle-leaderboard tbody tr:first-child td:last-child').textContent())>0);assert.equal(await player.locator('#battle-leaderboard tbody tr:first-child').getAttribute('class'),'winner');
  assert.equal(await player.locator('#battle-leaderboard button').isVisible(),false);
  p.once('dialog',d=>d.accept());await p.locator('#battle-leaderboard button').click();await p.waitForSelector('#battle-leaderboard',{state:'hidden'});await player.waitForSelector('#battle-leaderboard',{state:'hidden'});assert.ok([...getGame().scores.values()].every(r=>r.score===0&&r.normalHits===0&&r.superHits===0));
+ // Defeat also waits for the boss close-up/explosion before showing final scores.
+ getGame().phase='playing';for(const f of getGame().players.values())f.hp=0;tick(getGame(),Date.now(),.05);
+ await p.waitForFunction(()=>document.body.classList.contains('finale-playing'));assert.equal(await p.locator('#battle-leaderboard').isVisible(),false);
+ await p.waitForFunction(()=>window.testScene.getObjectByName('victory-explosion').visible);
+ await p.waitForSelector('#battle-leaderboard:not([hidden])');await player.waitForSelector('#battle-leaderboard:not([hidden])');assert.match(await p.locator('#leaderboard-title').textContent(),/Wither Storm ชนะ/);assert.ok(getGame().endedAt>0);assert.ok(getGame().leaderboard.length>0);
+ assert.ok(await p.locator('#admin-hp').evaluate(e=>e.getBoundingClientRect().left<20));
  assert.deepEqual(errors,[]);console.log('PASS admin G/R/J toggles, H camera, mute control, B/V, typing guard, touch join, dragon attack/super and bounded FX cleanup');
  }finally{if(browser)await browser.close();io.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1});

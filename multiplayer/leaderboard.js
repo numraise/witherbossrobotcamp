@@ -3,6 +3,7 @@ function recordPlayer(g,p){
  if(!p.id||p.kind!=='player')return null;
  let row=g.scores.get(p.id);
  if(!row){row={id:p.id,name:p.name,team:p.team,slot:p.slot,normalHits:0,superHits:0,score:0};g.scores.set(p.id,row);}
+ row.model=p.model;row.x=p.x;row.y=p.y;row.z=p.z;
  row.remainingHp=Math.max(0,p.hp||0);
  return row;
 }
