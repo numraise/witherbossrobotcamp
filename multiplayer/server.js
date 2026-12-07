@@ -2,6 +2,7 @@ const {recordPlayer,liveScores,finishVictory}=require('./leaderboard');
 const {tickSkulls}=require('./skull-bombs');
 const express=require('express'), http=require('http'), {Server}=require('socket.io'), crypto=require('crypto'), path=require('path'), fs=require('fs');
 const app=express(), server=http.createServer(app), io=new Server(server,{maxHttpBufferSize:4096});
+app.use((req,res,next)=>{if(req.path.endsWith('.html')||req.path.endsWith('.js'))res.set('Cache-Control','no-store');next();});
 app.get('/',(req,res)=>res.redirect('/player'));
 app.get('/player',(req,res)=>res.redirect('/minecraft-world.html?multiplayer=1&quality=low'));
 app.get('/admin',(req,res)=>res.redirect('/minecraft-world.html?multiplayer=1&quality=low&admin=1'));
