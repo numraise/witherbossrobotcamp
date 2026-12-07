@@ -69,7 +69,7 @@ function performAction(g,p,name,now){
  if(name==='jump'){if(flyingModels.has(p.model))return {ok:false,message:'ใช้ปุ่มบินขึ้นและบินลง'};if(p.y>0||p.vy>0)return {ok:false,message:'รอลงพื้นก่อนกระโดด'};p.vy=agile(p)?26:7.5;return {ok:true};}
  if(name!=='attack'&&name!=='super'&&name!=='power')return {ok:false,message:'คำสั่งไม่ถูกต้อง'};
  if(g.boss.hp<=0)return {ok:false,message:'บอสตายแล้ว'};
- if(g.boss.hidden)return {ok:false,message:'บอสหายตัวอยู่'};if(g.boss.altitude>0&&p.y<.5)return {ok:false,message:'กระโดดก่อนโจมตีบอสที่ลอยอยู่'};
+ if(g.boss.hidden)return {ok:false,message:'บอสหายตัวอยู่'};if(name==='attack'&&g.boss.altitude>0&&p.y<.5)return {ok:false,message:'กระโดดก่อนโจมตีบอสที่ลอยอยู่'};
  const body=bossBodies(g.boss).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
  const ultimate=name==='power',special=name==='super'||ultimate, distance=Math.hypot(p.x-body.x,p.z-body.z), range=special?20:80, next=ultimate?(p.powerAt||0):special?p.superAt:p.attackAt;
  if(now<next)return {ok:false,message:special?`ท่าไม้ตายพร้อมใน ${Math.ceil((next-now)/1000)} วินาที`:'รอสักครู่ก่อนโจมตีอีกครั้ง'};
