@@ -1,0 +1,15 @@
+.DS_Store
+node_modules/
+.codex-attachments/
+.serena/
+.env
+.env.*
+*.log
+multiplayer/.admin-key
+multiplayer/roster-cache.json
+multiplayer/*.png
+minecraft-world.backup*
+cinematic-world/
+Unity-WitherStorm-Cinematic/
+outputs/
+*.zip

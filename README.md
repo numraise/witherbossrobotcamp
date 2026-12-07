@@ -1,0 +1,39 @@
+# Wither Storm Robot Camp
+
+Four-player LAN browser boss battle. Mac hosts the server; players join from Android on the same Wi-Fi or hotspot.
+
+## Run
+
+Requires Node.js 20+.
+
+```sh
+cd multiplayer
+npm ci
+npm start
+```
+
+Players: `http://HOST_IP:3000/player` (choose Rank 1–4).
+Admin: `http://HOST_IP:3000/minecraft-world.html?multiplayer=1&quality=low&admin=1#key=YOUR_KEY`.
+The server creates a private key in `multiplayer/.admin-key` on first run. Do not publish this file.
+
+The roster is read from Google Sheets on first start. Subsequent offline starts can use the local roster cache. See `multiplayer/sheet-roster.js` for the configured sheet. Keep the host running and all devices on the same network.
+
+## Controls and scoring
+
+Admin: V Star Slam, B Nether Burst, N Black Hole, L Blast Skull Bomb, M split/merge, G Giant, R Run, J hide, H fit; wheel zooms.
+Players: on-screen controls, or WASD, J attack, K special, G Guard, Space jump/ascend, Shift descend.
+Final score = remaining HP / 5 + normal hits + special hits × 10.
+
+Arena: 160×160 blocks, playable coordinates ±78 around its center.
+Blast Skull Bomb: 200 instanced visual skulls, 3-second warning, one 30 HP area hit within 50 horizontal blocks. Giant and Guard multipliers apply. It does not deal 200 separate hits.
+Original synthesized boss music runs offline at 176 BPM; tap once to enable browser audio.
+
+## Validate
+
+```sh
+npm --prefix multiplayer test
+```
+
+Optional browser verification scripts currently require Playwright from a sibling `cinematic-world/node_modules` installation and installed Google Chrome. Android performance should be verified on physical devices before an event.
+
+Only runtime source, dependencies metadata, models, and sounds are published. Private admin keys, cached team data, backups and local previews are excluded.
