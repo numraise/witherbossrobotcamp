@@ -23,7 +23,7 @@ function fighter(id,kind,index,name){const a=index*Math.PI*2/4;return {id,kind,n
 function createGame(){return {roundId:crypto.randomUUID(),scores:new Map(),leaderboard:[],endedAt:0,skulls:[],craters:[],phase:'lobby',players:new Map(),ai:[],boss:{x:0,z:0,hp:3000,maxHp:3000,nextAttack:0,warningUntil:0,hidden:false,altitude:0,special:null},pausedAt:0,lastActive:Date.now()};}
 let game=createGame();
 function bossBodies(b){return (b.split?[[0,0],[-16,0],[8,14],[8,-14]]:[[0,0]]).map(([dx,dz],i)=>({id:i?'boss'+i:'boss',x:Math.max(-76,Math.min(76,b.x+dx)),z:Math.max(-76,Math.min(76,b.z+dz)),altitude:b.altitude||0}));}
-function snap(){return {roundId:game.roundId,scores:liveScores(game),leaderboard:game.leaderboard,skulls:game.skulls,superRange:20,craters:game.craters,phase:game.phase,players:game.players.size,host:[...game.players.values()].filter(p=>p.connected).sort((a,b)=>a.slot-b.slot)[0]?.id||null,fighters:[...game.players.values(),...game.ai].map(({team,rank,power,slot,id,kind,name,model,x,y,z,hp,maxHp,connected,superAt,superFxUntil,attackFxUntil,hurtFxUntil,guardUntil,guardAt,targetBody})=>({team,rank,power,slot,id,kind,name,model,x,y,z,hp,maxHp,connected,superAt,superFxUntil,attackFxUntil,hurtFxUntil,guardUntil,guardAt,targetBody,awakened:hp>0&&hp<maxHp*.2})),boss:{...game.boss,bodies:bossBodies(game.boss),x:game.boss.x,z:game.boss.z,hp:game.boss.hp,maxHp:game.boss.maxHp,warning:!!game.boss.warningUntil,warningUntil:game.boss.warningUntil,hidden:game.boss.hidden,altitude:game.boss.altitude,special:game.boss.special},serverTime:game.endedAt||game.pausedAt||Date.now()};}
+function snap(){return {roundId:game.roundId,scores:liveScores(game),leaderboard:game.leaderboard,skulls:game.skulls,superRange:20,craters:game.craters,phase:game.phase,players:game.players.size,host:[...game.players.values()].filter(p=>p.connected).sort((a,b)=>a.slot-b.slot)[0]?.id||null,fighters:[...game.players.values(),...game.ai].map(({team,rank,power,slot,id,kind,name,model,x,y,z,hp,maxHp,connected,superAt,superFxUntil,attackFxUntil,hurtFxUntil,guardUntil,guardAt,powerAt,powerFxUntil,targetBody})=>({team,rank,power,slot,id,kind,name,model,x,y,z,hp,maxHp,connected,superAt,superFxUntil,attackFxUntil,hurtFxUntil,guardUntil,guardAt,powerAt,powerFxUntil,targetBody,awakened:hp>0&&hp<maxHp*.2})),boss:{...game.boss,bodies:bossBodies(game.boss),x:game.boss.x,z:game.boss.z,hp:game.boss.hp,maxHp:game.boss.maxHp,warning:!!game.boss.warningUntil,warningUntil:game.boss.warningUntil,hidden:game.boss.hidden,altitude:game.boss.altitude,special:game.boss.special},serverTime:game.endedAt||game.pausedAt||Date.now()};}
 function reply(cb,result){if(typeof cb==='function')cb(result);}
 io.on('connection',socket=>{
  socket.on('join',(data,cb)=>{if(socket.data.player)return reply(cb,{error:'เชื่อมต่อแล้ว'});if(!data||typeof data!=='object')return reply(cb,{error:'ข้อมูลไม่ถูกต้อง'});
@@ -40,7 +40,7 @@ io.on('connection',socket=>{
 });
 function shiftTimers(g,amount){
  const shift=(o,key)=>{if(o[key])o[key]+=amount;};
- for(const p of [...g.players.values(),...g.ai])for(const key of ['attackAt','superAt','attackFxUntil','superFxUntil','hurtFxUntil','guardUntil','guardAt'])shift(p,key);
+ for(const p of [...g.players.values(),...g.ai])for(const key of ['attackAt','superAt','attackFxUntil','superFxUntil','hurtFxUntil','guardUntil','guardAt','powerAt','powerFxUntil'])shift(p,key);
  for(const key of ['nextAttack','warningUntil'])shift(g.boss,key);
  for(const p of g.players.values())if(p.knockback)p.knockback.until+=amount;
  for(const key of Object.keys(g.boss.skullNext||{}))g.boss.skullNext[key]+=amount;for(const bomb of g.skulls||[])for(const key of ['startAt','impactAt','endAt'])bomb[key]+=amount;
@@ -48,7 +48,7 @@ function shiftTimers(g,amount){
 }
 function adminCommand(command,now){
  if(command==='start'){if(game.phase!=='lobby')return {ok:false,message:'เกมเริ่มแล้ว'};game.phase='playing';game.boss.nextAttack=now+5000;return {ok:true};}
- if(command==='restart'){const players=game.players;game=createGame();game.players=players;for(const p of players.values()){const f=fighter(p.id,'player',p.slot,p.name);Object.assign(p,{x:f.x,z:f.z,y:0,vy:0,hp:300,maxHp:300,attackAt:0,superAt:0,attackFxUntil:0,superFxUntil:0,hurtFxUntil:0,guardUntil:0,guardAt:0,input:f.input,lastInput:0,knockback:null,targetBody:null});applyTeam(p,sheetRoster?.[p.slot]);}game.phase='playing';game.boss.nextAttack=now+5000;return {ok:true};}
+ if(command==='restart'){const players=game.players;game=createGame();game.players=players;for(const p of players.values()){const f=fighter(p.id,'player',p.slot,p.name);Object.assign(p,{x:f.x,z:f.z,y:0,vy:0,hp:300,maxHp:300,attackAt:0,superAt:0,attackFxUntil:0,superFxUntil:0,hurtFxUntil:0,guardUntil:0,guardAt:0,powerAt:0,powerFxUntil:0,input:f.input,lastInput:0,knockback:null,targetBody:null});applyTeam(p,sheetRoster?.[p.slot]);}game.phase='playing';game.boss.nextAttack=now+5000;return {ok:true};}
  if(command==='pause'){if(game.phase!=='playing')return {ok:false,message:'เกมยังไม่ได้เล่น'};game.phase='paused';game.pausedAt=now;return {ok:true};}
  if(command==='resume'){if(game.phase!=='paused')return {ok:false,message:'เกมไม่ได้พักอยู่'};shiftTimers(game,now-game.pausedAt);game.pausedAt=0;game.phase='playing';for(const p of game.players.values())p.lastInput=0;return {ok:true};}
  if(['won','lost'].includes(game.phase))return {ok:false,message:'เกมจบแล้ว โปรดเริ่มรอบใหม่'};
@@ -67,15 +67,15 @@ function performAction(g,p,name,now){
  if(p.hp<=0)return {ok:false,message:'ตัวละครหมดพลังแล้ว'};
  if(name==='guard'){if(now<(p.guardAt||0))return {ok:false,message:'Guard ยังไม่พร้อม'};p.guardAt=now+15000;p.guardUntil=now+5000;return {ok:true};}
  if(name==='jump'){if(flyingModels.has(p.model))return {ok:false,message:'ใช้ปุ่มบินขึ้นและบินลง'};if(p.y>0||p.vy>0)return {ok:false,message:'รอลงพื้นก่อนกระโดด'};p.vy=agile(p)?26:7.5;return {ok:true};}
- if(name!=='attack'&&name!=='super')return {ok:false,message:'คำสั่งไม่ถูกต้อง'};
+ if(name!=='attack'&&name!=='super'&&name!=='power')return {ok:false,message:'คำสั่งไม่ถูกต้อง'};
  if(g.boss.hp<=0)return {ok:false,message:'บอสตายแล้ว'};
  if(g.boss.hidden)return {ok:false,message:'บอสหายตัวอยู่'};if(g.boss.altitude>0&&p.y<.5)return {ok:false,message:'กระโดดก่อนโจมตีบอสที่ลอยอยู่'};
  const body=bossBodies(g.boss).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
- const special=name==='super', distance=Math.hypot(p.x-body.x,p.z-body.z), range=special?20:80, next=special?p.superAt:p.attackAt;
+ const ultimate=name==='power',special=name==='super'||ultimate, distance=Math.hypot(p.x-body.x,p.z-body.z), range=special?20:80, next=ultimate?(p.powerAt||0):special?p.superAt:p.attackAt;
  if(now<next)return {ok:false,message:special?`ท่าไม้ตายพร้อมใน ${Math.ceil((next-now)/1000)} วินาที`:'รอสักครู่ก่อนโจมตีอีกครั้ง'};
  if(distance>=range)return {ok:false,message:special?'ท่าไม้ตายต้องอยู่ภายในวงแดงของบอส (ระยะน้อยกว่า 20 บล็อก)':'เป้าหมายอยู่นอกสนามโจมตี'};
  const score=recordPlayer(g,p);if(score){score[special?'superHits':'normalHits']++;score.score+=special?10:1;}
- p.targetBody=body.id;g.boss.hp=Math.max(0,g.boss.hp-(special?(p.power||20)*6:(p.power||20))*(awakened(p)?1.2:1));if(special){p.superAt=now+12000;p.superFxUntil=now+700;}else{p.attackAt=now+600;p.attackFxUntil=now+350;}finishVictory(g,now);return {ok:true};
+ p.targetBody=body.id;g.boss.hp=Math.max(0,g.boss.hp-(ultimate?(p.power||20)*15:special?(p.power||20)*6:(p.power||20))*(awakened(p)?1.2:1));if(ultimate){p.powerAt=now+20000;p.powerFxUntil=now+2200;}else if(special){p.superAt=now+12000;p.superFxUntil=now+700;}else{p.attackAt=now+600;p.attackFxUntil=now+350;}finishVictory(g,now);return {ok:true};
 }
 function hurt(p,damage,b,now){p.hp=Math.max(0,p.hp-damage*(b.giant?2:1)*(now<(p.guardUntil||0)?.35:1));p.hurtFxUntil=now+650;}
 function tick(g,now,dt){if(g.phase==='playing'&&g.boss.hp<=0){finishVictory(g,now);return;}for(const [id,p] of g.players)if(!p.connected&&now-p.disconnectedAt>=60000){recordPlayer(g,p);g.players.delete(id);};if(g.phase!=='playing')return;

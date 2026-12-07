@@ -46,11 +46,14 @@ const coop=initCoop({THREE,scene,camera,renderer:{},mobGroundY:()=>0,loadGLBMode
  await p.waitForFunction(()=>[...document.querySelectorAll('.score-popup')].some(e=>e.textContent==='+10'));
  await p.waitForFunction(()=>document.querySelector('#live-scores').textContent.includes('×10'));
  await player.waitForFunction(()=>document.querySelectorAll('.score-popup').length===0);
+ // The new power action is available on touch and renders its character effect.
+ getGame().boss.hp=3000;getGame().boss.hidden=false;getGame().boss.altitude=0;fighter.hp=300;fighter.x=0;fighter.z=0;fighter.powerAt=0;
+ await player.bringToFront();await player.locator('#coop-power').tap();await player.waitForFunction(()=>window.testScene.children.some(e=>e.name.startsWith('combat-')&&e.userData.attack==='power'&&e.visible));assert.ok(fighter.powerAt>Date.now());await player.waitForFunction(()=>document.getElementById('coop-power').textContent.includes('พลังพิเศษ '));
  // A lethal hit ends the round immediately and exposes scores on mobile and admin.
  getGame().boss.hp=1;getGame().boss.hidden=false;getGame().boss.altitude=0;fighter.hp=100;fighter.attackAt=0;fighter.x=0;fighter.z=0;
  assert.equal(performAction(getGame(),fighter,'attack',Date.now()).ok,true);
  await p.waitForSelector('#battle-leaderboard:not([hidden])');await player.waitForSelector('#battle-leaderboard:not([hidden])');
- assert.ok(Number(await player.locator('#battle-leaderboard tbody tr:first-child td:last-child').textContent())>0);
+ assert.ok(Number(await player.locator('#battle-leaderboard tbody tr:first-child td:last-child').textContent())>0);assert.equal(await player.locator('#battle-leaderboard tbody tr:first-child').getAttribute('class'),'winner');
  assert.equal(await player.locator('#battle-leaderboard button').isVisible(),false);
  p.once('dialog',d=>d.accept());await p.locator('#battle-leaderboard button').click();await p.waitForSelector('#battle-leaderboard',{state:'hidden'});await player.waitForSelector('#battle-leaderboard',{state:'hidden'});assert.ok([...getGame().scores.values()].every(r=>r.score===0&&r.normalHits===0&&r.superHits===0));
  assert.deepEqual(errors,[]);console.log('PASS admin G/R/J toggles, H camera, mute control, B/V, typing guard, touch join, dragon attack/super and bounded FX cleanup');

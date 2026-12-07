@@ -15,9 +15,9 @@ export function createCombatFx(THREE, scene, model, mobile=false) {
  const glowTexture=new THREE.CanvasTexture(canvas),glowMaterial=new THREE.SpriteMaterial({map:glowTexture,color,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending});
  const glow=new THREE.Sprite(glowMaterial);root.add(glow);const outer=new THREE.Mesh(ringGeo,poison);root.add(outer);
  const start=new THREE.Vector3(),end=new THREE.Vector3(),direction=new THREE.Vector3(),side=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
- let age=99,duration=.72,special=false,active=false;
+ let age=99,duration=.72,special=false,powered=false,active=false;
  const pose={pitch:0,roll:0,lift:0,lunge:0,active:false,mouth:0};
- function trigger(isSuper,elapsed=0){special=isSuper;duration=special?1.65:.72;age=elapsed;active=age<duration;}
+ function trigger(isSuper,elapsed=0){powered=isSuper==='power';special=!!isSuper;duration=powered?2.2:special?1.65:.72;root.userData.attack=powered?'power':special?'super':'attack';age=elapsed;active=age<duration;}
  function update(dt,source,target,visible=true,muzzle=null){
   age+=Math.min(.05,Math.max(0,dt));active=active&&age<duration&&visible;root.visible=active;
   pose.pitch=pose.roll=pose.lift=pose.lunge=pose.mouth=0;pose.active=active;
@@ -48,6 +48,12 @@ export function createCombatFx(THREE, scene, model, mobile=false) {
    if(t>.78){const a=i*2.399,r=(t-.78)*(special?15:7);m.position.copy(end).addScaledVector(side,Math.cos(a)*r).addScaledVector(up,Math.sin(a)*r*.7);m.scale.multiplyScalar(Math.max(0,(1-t)/.22));}
    m.rotation.set(age*4+i,age*3,0);if(sonic)m.lookAt(end);
   });
+  if(powered){
+   const tint=dragon?0xb5ff35:wither?0xe547ff:sonic?0x00faff:0x168cff;hot.color.setHex(tint);glowMaterial.color.setHex(tint);
+   muzzleFlash.scale.multiplyScalar(1.8);ball.scale.multiplyScalar(2.2);glow.scale.multiplyScalar(1.7);impact.scale.multiplyScalar(1.8);outer.scale.multiplyScalar(1.8);
+   parts.forEach((m,i)=>{m.scale.multiplyScalar(1.65);if(sonic){m.lookAt(end);m.scale.multiplyScalar(1.5);}else if(!dragon&&!wither){m.position.y+=Math.sin(i*1.8+age*12)*1.5;m.scale.y*=2.5;}else if(wither){m.position.addScaledVector(side,Math.sin(age*10+i)*1.4);}});
+   pose.pitch*=1.4;pose.lunge*=1.4;
+  }else{hot.color.setHex(color);glowMaterial.color.setHex(color);}
   return pose;
  }
  function dispose(){scene.remove(root);geo.dispose();ringGeo.dispose();hot.dispose();poison.dispose();core.dispose();glowTexture.dispose();glowMaterial.dispose();}

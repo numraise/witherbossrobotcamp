@@ -21,7 +21,7 @@ The roster is read from Google Sheets on first start. Subsequent offline starts 
 ## Controls and scoring
 
 Admin: V Star Slam, B Nether Burst, N Black Hole, L Blast Skull Bomb, M split/merge, G Giant, R Run, J hide, H fit; wheel zooms.
-Players: on-screen controls, or WASD, J attack, K special, G Guard, Space jump/ascend, Shift descend.
+Players: on-screen controls, or WASD, J attack, K special, U character power, G Guard, Space jump/ascend, Shift descend.
 Final score = remaining HP / 5 + normal hits + special hits × 10.
 
 Arena: 160×160 blocks, playable coordinates ±78 around its center.
@@ -37,3 +37,5 @@ npm --prefix multiplayer test
 Optional browser verification scripts currently require Playwright from a sibling `cinematic-world/node_modules` installation and installed Google Chrome. Android performance should be verified on physical devices before an event.
 
 Only runtime source, dependencies metadata, models, and sounds are published. Private admin keys, cached team data, backups and local previews are excluded.
+
+Character power (U): 20-second independent cooldown, requires being inside a boss red ring (distance <20). Damage is 2.5× the existing super attack (150% more); accepted hits count as super hits for 10 points. First-place leaderboard rows, including ties, are highlighted red.
