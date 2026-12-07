@@ -23,3 +23,6 @@ test('boss Walk is 3 blocks/sec and Run/Giant are 20 blocks/sec',()=>{
 test('boss pursues automatically, retargets living players and freezes on pause',()=>{
  const g=createGame();g.phase='playing';g.boss.nextAttack=1e12;const a={...player('a'),x:20},b={...player('b'),x:-30};g.players.set('a',a);g.players.set('b',b);tick(g,1000,.1);assert.equal(g.boss.targetPlayer,'a');assert.equal(g.boss.x,.8);a.hp=0;tick(g,1100,.1);assert.equal(g.boss.targetPlayer,'b');assert.equal(g.boss.x,0);g.phase='paused';tick(g,1200,.1);assert.equal(g.boss.x,0);g.phase='playing';b.connected=false;tick(g,1300,.1);assert.equal(g.boss.targetPlayer,null);assert.equal(g.boss.x,0);
 });
+test('skulls curve toward nearby flying target then lock destination before impact',()=>{
+ const g=createGame(),p={...player('a'),y:12,x:9};g.players.set('a',p);g.boss.skullNext={boss:1e12};g.skulls=[{id:1,targetId:'a',from:{x:0,y:6,z:0},to:{x:3,y:1,z:0},startAt:0,impactAt:2000,endAt:2650,damage:20}];tickSkulls(g,1000,bossBodies(g.boss),()=>{});assert.ok(g.skulls[0].to.y>1);assert.ok(g.skulls[0].to.x>3);const x=g.skulls[0].to.x;tickSkulls(g,1800,bossBodies(g.boss),()=>{});assert.equal(g.skulls[0].to.x,x);
+});

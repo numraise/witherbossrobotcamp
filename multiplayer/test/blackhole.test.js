@@ -25,3 +25,6 @@ test('split B and V cast from four bodies and destroy four wider terrain areas o
 test('Blast Skull hits only within 50 blocks once, with Guard and three-second warning',()=>{
  adminCommand('restart',1000);const g=getGame();g.players.clear();for(const [slot,x] of [[0,49],[1,50],[2,51]]){const p=player(slot,x,0);p.connected=true;g.players.set(p.id,p);}const first=[...g.players.values()][0];first.guardUntil=5000;assert.equal(adminCommand('blastskull',1000).ok,true);assert.equal(g.boss.special.impactAt,4000);tick(g,3999,0);assert.equal(first.hp,300);tick(g,4000,0);assert.equal(first.hp,289.5);assert.equal([...g.players.values()][1].hp,270);assert.equal([...g.players.values()][2].hp,300);tick(g,4001,0);assert.equal(first.hp,289.5);assert.equal(g.craters.length,0);
 });
+test('flying players entering an active Blast radius take its area hit once',()=>{
+ const g=createGame();g.phase='playing';g.boss.nextAttack=1e12;g.boss.skullNext={boss:1e12};g.boss.special={type:'blastskull',x:0,z:0,startAt:0,impactAt:3000,endAt:6000,impacted:true,hitIds:[]};const p=player(0,51,0);p.y=20;p.connected=true;g.players.set(p.id,p);tick(g,3500,0);assert.equal(p.hp,300);p.x=49;tick(g,3550,0);assert.equal(p.hp,270);tick(g,3600,0);assert.equal(p.hp,270);
+});

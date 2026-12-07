@@ -2177,12 +2177,14 @@ function rebuildWorld() {
     const id = voxels[vkey(x, y, z)];
     if (id === AIR) continue;
     if (!exposed(x, y, z, id)) continue;
-    if (!lists.has(id)) lists.set(id, []);
-    lists.get(id).push(x, y, z);
+    const key=coopMode ? `${id}:${Math.floor(x/16)}:${Math.floor(z/16)}` : String(id);
+    if (!lists.has(key)) lists.set(key, []);
+    lists.get(key).push(x, y, z);
   }
 
   const m4 = new THREE.Matrix4();
-  for (const [id, arr] of lists) {
+  for (const [key, arr] of lists) {
+    const id=Number(String(key).split(':')[0]);
     const isWater = id === WATER;
     const count = arr.length / 3;
     const mesh = new THREE.InstancedMesh(boxGeo, isWater ? waterMat : BLOCKS[id].mats, count);
@@ -2200,7 +2202,7 @@ function rebuildWorld() {
     mesh.instanceMatrix.needsUpdate = true;
     mesh.castShadow = !isWater;
     mesh.receiveShadow = true;
-    mesh.frustumCulled = false;          // กัน bounding ผิดหลังแก้ไขโลก
+    mesh.computeBoundingSphere();mesh.frustumCulled = true; // bounded terrain tiles for mobile GPUs
     worldGroup.add(mesh);
     worldMeshes.push(mesh);
   }
@@ -4464,7 +4466,7 @@ if (!coopMode) { setInterval(pollSheet, 8000); pollSheet(); }
 let craterSignature='';
 function syncCraters(craters){const sig=JSON.stringify(craters);if(sig===craterSignature)return;craterSignature=sig;voxels.fill(0);generateWorld();for(const c of craters){const cx=80+c.x,cz=80+c.z,r=c.radius||22,maxDepth=c.depth||9;for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(N,cx+r);x++)for(let z=Math.max(0,Math.floor(cz-r));z<Math.min(N,cz+r);z++){const d=Math.hypot(x-cx,z-cz);if(d>=r)continue;const depth=Math.ceil(maxDepth*(1-d/r));const top=terrainHeight(x,z);for(let y=top;y>Math.max(1,top-depth);y--)setBlock(x,y,z,AIR);}}rebuildWorld();}
 if (coopMode) {
-  import('/coop.js?v=20261207-blast-button-v2').then(m => { coop = m.initCoop({THREE, scene, camera, renderer, mobGroundY, loadGLBModel, syncCraters, planetSources:spaceBodies}); }).catch(e => { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;z-index:999;color:white;background:#a00;padding:20px">โหลด multiplayer ไม่สำเร็จ โปรดเปิดผ่าน game server</div>'); console.error(e); });
+  import('/coop.js?v=20261207-mobile-blast-v3').then(m => { coop = m.initCoop({THREE, scene, camera, renderer, mobGroundY, loadGLBModel, syncCraters, planetSources:spaceBodies}); }).catch(e => { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;z-index:999;color:white;background:#a00;padding:20px">โหลด multiplayer ไม่สำเร็จ โปรดเปิดผ่าน game server</div>'); console.error(e); });
 }
 //                    // ดึงทันทีตอนเปิดหน้า
 </script>
