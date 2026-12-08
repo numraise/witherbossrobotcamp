@@ -19,3 +19,16 @@ export function framePlayerBattle(THREE,player,boss,camera){
  let lo=3,hi=20;while(!fits(hi)&&hi<2000)hi*=2;for(let i=0;i<12;i++){const mid=(lo+hi)/2;if(fits(mid))hi=mid;else lo=mid;}
  return {center,distance:hi};
 }
+
+// Fit actual actor bounds into the unobstructed HUD area, not the entire arena.
+export function frameAdminBattle(THREE,camera,actors,{width,height,left=0,right=width,top=0,bottom=height,orbit=0,pitch=.42,zoom=1}){
+ const boxes=[];const bounds=new THREE.Box3();for(const actor of actors){actor.group.updateWorldMatrix(true,true);let box=actor.holder?new THREE.Box3().setFromObject(actor.holder):new THREE.Box3();if(box.isEmpty()){const p=actor.group.position;box=new THREE.Box3(p.clone().add(new THREE.Vector3(-2,0,-2)),p.clone().add(new THREE.Vector3(2,6,2)));}boxes.push(box);bounds.union(box);}if(bounds.isEmpty())return null;
+ if(right-left<width*.3){left=width*.06;right=width*.94;}if(bottom-top<height*.4){top=height*.15;bottom=height*.94;}
+ const center=bounds.getCenter(new THREE.Vector3()),cx=(left+right)/2,cy=(top+bottom)/2;
+ camera.setViewOffset(width,height,width/2-cx,height/2-cy,width,height);
+ const probe=camera.clone(),point=new THREE.Vector3(),direction=new THREE.Vector3(Math.sin(orbit)*Math.cos(pitch),Math.sin(pitch),Math.cos(orbit)*Math.cos(pitch));
+ const padX=(right-left)*.08,padY=(bottom-top)*.10;
+ function fits(d){probe.position.copy(center).addScaledVector(direction,d);probe.lookAt(center);probe.updateMatrixWorld();for(const b of boxes)for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){point.set(x,y,z).project(probe);const px=(point.x+1)*width/2,py=(1-point.y)*height/2;if(point.z< -1||point.z>1||px<left+padX||px>right-padX||py<top+padY||py>bottom-padY)return false;}return true;}
+ let lo=2,hi=20;while(!fits(hi)&&hi<4000)hi*=2;for(let i=0;i<14;i++){const mid=(lo+hi)/2;if(fits(mid))hi=mid;else lo=mid;}
+ const distance=hi*Math.max(1,zoom);camera.position.copy(center).addScaledVector(direction,distance);camera.lookAt(center);camera.updateMatrixWorld();return {center,distance};
+}
