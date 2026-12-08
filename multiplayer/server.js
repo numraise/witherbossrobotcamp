@@ -41,6 +41,7 @@ io.on('connection',socket=>{
 function shiftTimers(g,amount){
  const shift=(o,key)=>{if(o[key])o[key]+=amount;};
  for(const p of [...g.players.values(),...g.ai])for(const key of ['attackAt','superAt','attackFxUntil','superFxUntil','hurtFxUntil','guardUntil','guardAt','powerAt','powerFxUntil'])shift(p,key);
+ for(const hit of Object.values(g.boss.hits||{}))shift(hit,'until');
  for(const key of ['nextAttack','warningUntil'])shift(g.boss,key);
  for(const p of g.players.values())if(p.knockback)p.knockback.until+=amount;
  for(const key of Object.keys(g.boss.skullNext||{}))g.boss.skullNext[key]+=amount;for(const bomb of g.skulls||[])for(const key of ['startAt','impactAt','endAt'])bomb[key]+=amount;
@@ -75,7 +76,7 @@ function performAction(g,p,name,now){
  if(now<next)return {ok:false,message:special?`ท่าไม้ตายพร้อมใน ${Math.ceil((next-now)/1000)} วินาที`:'รอสักครู่ก่อนโจมตีอีกครั้ง'};
  if(distance>=range)return {ok:false,message:special?'ท่าไม้ตายต้องอยู่ภายในวงแดงของบอส (ระยะน้อยกว่า 20 บล็อก)':'เป้าหมายอยู่นอกสนามโจมตี'};
  const score=recordPlayer(g,p);if(score){score[special?'superHits':'normalHits']++;score.score+=special?10:1;}
- p.targetBody=body.id;g.boss.hp=Math.max(0,g.boss.hp-(ultimate?(p.power||20)*15:special?(p.power||20)*6:(p.power||20))*(awakened(p)?1.2:1));if(ultimate){p.powerAt=now+20000;p.powerFxUntil=now+2200;}else if(special){p.superAt=now+12000;p.superFxUntil=now+700;}else{p.attackAt=now+600;p.attackFxUntil=now+350;}finishVictory(g,now);return {ok:true};
+ p.targetBody=body.id;g.boss.hits??={};g.boss.hits[body.id]={until:now+350,x:p.x,y:p.y,z:p.z};g.boss.hp=Math.max(0,g.boss.hp-(ultimate?(p.power||20)*15:special?(p.power||20)*6:(p.power||20))*(awakened(p)?1.2:1));if(ultimate){p.powerAt=now+20000;p.powerFxUntil=now+2200;}else if(special){p.superAt=now+12000;p.superFxUntil=now+700;}else{p.attackAt=now+600;p.attackFxUntil=now+350;}finishVictory(g,now);return {ok:true};
 }
 function hurt(p,damage,b,now){p.hp=Math.max(0,p.hp-damage*(b.giant?2:1)*(now<(p.guardUntil||0)?.35:1));p.hurtFxUntil=now+650;}
 function tick(g,now,dt){if(g.phase==='playing'&&g.boss.hp<=0){finishVictory(g,now);return;}for(const [id,p] of g.players)if(!p.connected&&now-p.disconnectedAt>=60000){recordPlayer(g,p);g.players.delete(id);};if(g.phase!=='playing')return;
