@@ -1,0 +1,8 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+test('admin and player finale cameras converge on winner front before leaderboard',async()=>{
+ const load=p=>import('data:text/javascript;base64,'+fs.readFileSync(require.resolve(p)).toString('base64'));
+ const T=await load('../public/vendor/three/build/three.module.js'),{createFinale}=await load('../public/finale.js');
+ const previous=global.document;global.document={createElement:()=>({style:{}}),body:{append(){},classList:{remove(){},toggle(){}}}};
+ try{for(const yaw of [0,Math.PI/2,Math.PI,-1.7]){const scene=new T.Scene(),group=new T.Group(),holder=new T.Mesh(new T.BoxGeometry(3,6,3));group.add(holder);group.rotation.y=yaw;scene.add(group);const positions=[];for(const startZ of [-40,40]){const camera=new T.PerspectiveCamera(60,1.6,.1,1000);camera.position.set(20,15,startZ);const finale=createFinale(T,scene,camera,new Map([['winner',{group,holder}]]),{play(){}});const now=performance.now();finale.receive({roundId:'r',phase:'won',serverTime:1000,presentationTime:1000,endedAt:1000,leaderboard:[{id:'winner',name:'Winner'}]});finale.frame(now+2500);assert.equal(finale.ready,false);const front=new T.Vector3(0,0,-1).applyQuaternion(group.quaternion),offset=camera.position.clone().sub(group.position);offset.y=0;assert.ok(front.dot(offset.normalize())>.999);positions.push(camera.position.clone());finale.frame(now+5100);assert.equal(finale.ready,true);finale.receive({phase:'playing'});assert.equal(finale.ready,false);}assert.ok(positions[0].distanceTo(positions[1])<.001);}}
+ finally{global.document=previous;}
+});

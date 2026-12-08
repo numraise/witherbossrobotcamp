@@ -13,7 +13,8 @@ export function createFinale(THREE,scene,camera,entities,audio){
  // Reveal the winning boss even if the last command made it invisible.
  if(lost&&actor.holder)actor.holder.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){m.opacity=1;m.depthWrite=true;}});
  actor.group.updateWorldMatrix(true,true);const box=new THREE.Box3().setFromObject(actor.holder||actor.group),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
- const face=center.clone();face.y=box.min.y+size.y*.72;const angle=actor.group.rotation.y;const distance=Math.max(5,size.y*.9,size.x*.48)/Math.min(1,camera.aspect);
+ const face=center.clone();face.y=box.min.y+size.y*.72;// Player models present their face on local -Z; the boss finale keeps its own view.
+ const angle=actor.group.rotation.y+(lost?0:Math.PI);const distance=Math.max(5,size.y*.9,size.x*.48)/Math.min(1,camera.aspect);
  const target=face.clone().add(new THREE.Vector3(Math.sin(angle)*distance,size.y*.08,Math.cos(angle)*distance));const t=Math.min(1,age/2),ease=t*t*(3-2*t);camera.position.lerpVectors(from,target,ease);camera.lookAt(face);
  if(lost&&age>=2.5){root.visible=true;root.position.copy(center);const burst=Math.max(0,age-3.5);shell.scale.setScalar(burst?3+burst*75:2+(age-2.5)*4);material.opacity=burst?Math.max(0,.7-burst*.16):.65;
  for(let i=0;i<160;i++){const a=i*2.399,r=burst*(20+i%31),y=Math.sin(i*1.7)*r;dummy.position.set(Math.cos(a)*r,y,Math.sin(a)*r);dummy.rotation.set(age+i,age*.7,i);dummy.scale.setScalar(1+(i%4));dummy.updateMatrix();bits.setMatrixAt(i,dummy.matrix);}bits.instanceMatrix.needsUpdate=true;

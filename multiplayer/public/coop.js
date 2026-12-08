@@ -1,5 +1,5 @@
 import {createHurtFx} from './hurt-fx.js?v=20261208-mobile-native';
-import {createFinale} from './finale.js?v=20261207';
+import {createFinale} from './finale.js?v=20261208-winner-front';
 import {createEpicSpecials} from './epic-specials.js?v=20261207';
 import {createBlastSkull} from './blast-skull.js?v=20261207-finale';
 import {createScoreHud} from './score-hud.js?v=20261207-finale';
