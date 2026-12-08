@@ -1,4 +1,4 @@
-import {createHurtFx} from './hurt-fx.js?v=20261208';
+import {createHurtFx} from './hurt-fx.js?v=20261208-hurt2';
 import {createFinale} from './finale.js?v=20261207';
 import {createEpicSpecials} from './epic-specials.js?v=20261207';
 import {createBlastSkull} from './blast-skull.js?v=20261207-finale';
