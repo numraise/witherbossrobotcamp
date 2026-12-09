@@ -101,6 +101,6 @@ function tick(g,now,dt){if(g.phase==='playing'&&g.boss.hp<=0){finishVictory(g,no
  if(b.warningUntil&&now>=b.warningUntil){for(const p of all)if(p.hp>0&&bossBodies(b).some(body=>Math.hypot(p.x-body.x,p.z-body.z)<20)&&p.y<1.3){hurt(p,25,b,now,g.demo);}b.attackFxUntil=now+700;b.warningUntil=0;b.nextAttack=now+(b.giant?2500:5000);}
  if(b.hp>0&&!b.hidden)tickSkulls(g,now,bossBodies(b),(p,d,source,t)=>hurt(p,d,source,t,g.demo));
  if(b.hp<=0)finishVictory(g,now);else if(all.length&&all.every(p=>p.hp<=0)){g.phase='lost';g.endedAt=now;g.leaderboard=leaderboard(g);}if(g.phase!=='playing'){b.special=null;g.skulls=[];}}
-setInterval(()=>{const now=Date.now();if(!adminSockets.size&&![...game.players.values()].some(p=>p.connected)&&now-game.lastActive>120000)game=createGame();tick(game,now,.05);io.emit('state',snap());},50).unref();
+setInterval(()=>{const now=Date.now();if(!adminSockets.size&&![...game.players.values()].some(p=>p.connected)&&now-game.lastActive>120000)game=createGame();tick(game,now,.05);io.volatile.emit('state',snap());},50).unref();
 if(require.main===module){refreshRoster().then(()=>{game=createGame();server.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('Game server ready; sheet: '+(sheetError||'OK')));});}
 module.exports={server,io,tick,performAction,createGame,getGame:()=>game,adminCommand,bossBodies};

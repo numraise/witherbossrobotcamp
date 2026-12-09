@@ -1,0 +1,2 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+test('slow rendering consumes latest position only and drops disconnected backlog',async()=>{const {createLatestState}=await import('data:text/javascript;base64,'+fs.readFileSync(require.resolve('../public/latest-state.js')).toString('base64'));const inbox=createLatestState();for(let i=0;i<500;i++)inbox.push({serverTime:i,x:i});assert.deepEqual(inbox.take(),{serverTime:499,x:499});assert.equal(inbox.take(),null);inbox.push({x:500});inbox.clear();assert.equal(inbox.take(),null);});
