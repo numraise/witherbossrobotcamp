@@ -41,3 +41,5 @@ Only runtime source, dependencies metadata, models, and sounds are published. Pr
 Character power (U): 20-second independent cooldown, requires being inside a boss red ring (distance <20). Damage is 2.5× the existing super attack (150% more); accepted hits count as super hits for 10 points. First-place leaderboard rows, including ties, are highlighted red.
 
 Admin Demo toggle freezes player and boss HP without disabling hits, cooldowns, scores, movement, hurt effects or terrain destruction. Demo stays enabled across Restart and Return to character selection until toggled off; server startup defaults to off. It does not heal or revive existing characters.
+
+Character selection refreshes Google Sheet data about every 10 seconds while the lobby has no claimed players. Once a player claims a rank, the roster stays fixed for that round. Admin “หน้าเลือกตัวละคร” clears claims and refreshes the sheet before ranks unlock. Selection receives the same roster used by the server for team, score-tab Total Life and mobs-tab power. An offline fallback is labelled explicitly; saved-cache write failures do not replace a successful live read with old data.
