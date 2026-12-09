@@ -22,7 +22,7 @@ export function framePlayerBattle(THREE,player,boss,camera){
 
 // Fit actual actor bounds into the unobstructed HUD area, not the entire arena.
 export function frameAdminBattle(THREE,camera,actors,{width,height,left=0,right=width,top=0,bottom=height,orbit=0,pitch=.42,zoom=1}){
- const boxes=[];const bounds=new THREE.Box3();for(const actor of actors){actor.group.updateWorldMatrix(true,true);let box=actor.holder?new THREE.Box3().setFromObject(actor.holder):new THREE.Box3();if(box.isEmpty()){const p=actor.group.position;box=new THREE.Box3(p.clone().add(new THREE.Vector3(-2,0,-2)),p.clone().add(new THREE.Vector3(2,6,2)));}boxes.push(box);bounds.union(box);}if(bounds.isEmpty())return null;
+ const boxes=[];const bounds=new THREE.Box3();for(const actor of actors){actor.group.updateWorldMatrix(true,true);let box=actor.holder?(actor.cameraLocalBounds?actor.cameraLocalBounds.clone().applyMatrix4(actor.holder.matrixWorld):new THREE.Box3().setFromObject(actor.holder)):new THREE.Box3();if(box.isEmpty()){const p=actor.group.position;box=new THREE.Box3(p.clone().add(new THREE.Vector3(-2,0,-2)),p.clone().add(new THREE.Vector3(2,6,2)));}boxes.push(box);bounds.union(box);}if(bounds.isEmpty())return null;
  if(right-left<width*.3){left=width*.06;right=width*.94;}if(bottom-top<height*.4){top=height*.15;bottom=height*.94;}
  const center=bounds.getCenter(new THREE.Vector3()),cx=(left+right)/2,cy=(top+bottom)/2;
  camera.setViewOffset(width,height,width/2-cx,height/2-cy,width,height);

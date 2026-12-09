@@ -20,7 +20,7 @@ export function createFinale(THREE,scene,camera,entities,audio){
  for(let i=0;i<160;i++){const a=i*2.399,r=burst*(20+i%31),y=Math.sin(i*1.7)*r;dummy.position.set(Math.cos(a)*r,y,Math.sin(a)*r);dummy.rotation.set(age+i,age*.7,i);dummy.scale.setScalar(1+(i%4));dummy.updateMatrix();bits.setMatrixAt(i,dummy.matrix);}bits.instanceMatrix.needsUpdate=true;
  if(burst>0&&!blasted){blasted=true;audio.play('impact');}
  // Erase the arena progressively as the shockwave reaches each terrain tile.
- if(burst>0){const terrain=scene.getObjectByName('arena-terrain');for(const tile of terrain?.children||[]){tile.computeBoundingSphere?.();const pos=tile.boundingSphere?.center||tile.position;if(Math.hypot(pos.x-center.x,pos.z-center.z)<burst*85){if(!hidden.has(tile))hidden.set(tile,tile.visible);tile.visible=false;}}
+ if(burst>0){const terrain=scene.getObjectByName('arena-terrain');for(const tile of terrain?.children||[]){tile.computeBoundingSphere?.();const pos=tile.boundingSphere?.center||tile.geometry?.boundingSphere?.center||tile.position;if(Math.hypot(pos.x-center.x,pos.z-center.z)<burst*85){if(!hidden.has(tile))hidden.set(tile,tile.visible);tile.visible=false;}}
  if(burst>2)for(const o of scene.children){if(o===root||o.isLight||o.name.startsWith('fighter-'))continue;if(!hidden.has(o))hidden.set(o,o.visible);o.visible=false;}}
  }
  }};

@@ -2,20 +2,21 @@ const {recordPlayer,liveScores,leaderboard,finishVictory}=require('./leaderboard
 const {tickSkulls}=require('./skull-bombs');
 const express=require('express'), http=require('http'), {Server}=require('socket.io'), crypto=require('crypto'), path=require('path'), fs=require('fs');
 const app=express(), server=http.createServer(app), io=new Server(server,{maxHttpBufferSize:4096});
-app.use((req,res,next)=>{if(req.path.endsWith('.html')||req.path.endsWith('.js'))res.set('Cache-Control','no-store');next();});
+app.use((req,res,next)=>{if(req.path.endsWith('.html')||(req.path.endsWith('.js')&&!req.path.startsWith('/vendor/')))res.set('Cache-Control','no-store');next();});
 app.get('/',(req,res)=>res.redirect('/player'));
 app.get('/player',(req,res)=>res.redirect('/minecraft-world.html?multiplayer=1&quality=low'));
 app.get('/admin',(req,res)=>res.redirect('/minecraft-world.html?multiplayer=1&quality=low&admin=1'));
 app.get('/minecraft-world.html',(req,res)=>res.sendFile(path.join(__dirname,'../minecraft-world.html')));
+app.use('/vendor',express.static(path.join(__dirname,'public/vendor'),{maxAge:'7d'}));
 app.use('/models',express.static(path.join(__dirname,'../models')));app.use('/sounds',express.static(path.join(__dirname,'../sounds')));app.use(express.static(path.join(__dirname,'public')));
 const keyPath=path.join(__dirname,'.admin-key');
 if(!fs.existsSync(keyPath)){try{fs.writeFileSync(keyPath,crypto.randomBytes(32).toString('hex'),{mode:0o600,flag:'wx'});}catch(e){if(e.code!=='EEXIST')throw e;}}
 const adminKey=fs.readFileSync(keyPath,'utf8').trim();
 const adminSockets=new Set();
 const {loadRoster,getRosterStatus}=require('./sheet-roster');let rosterLoading=false,rosterCheckedAt=0,rosterPromise=null;let sheetRoster=null,sheetError='กำลังโหลด Google Sheet';
-app.get('/roster',async(req,res)=>{res.set('Cache-Control','no-store');if(require.main===module&&game.phase==='lobby'&&!game.players.size&&Date.now()-rosterCheckedAt>10000)await refreshRoster();res.json({teams:sheetRoster||[],error:sheetError,...getRosterStatus()});});
+app.get('/roster',async(req,res)=>{res.set('Cache-Control','no-store');if(require.main===module&&game.phase==='lobby'&&!game.players.size&&Date.now()-rosterCheckedAt>10000)refreshRoster(false);res.json({teams:sheetRoster||[],error:sheetError,...getRosterStatus()});});
 function applyTeam(p,t){if(t)Object.assign(p,{team:t.team,rank:t.rank,name:t.name,model:t.model,hp:t.life,maxHp:t.life,power:t.power});return p;}
-async function refreshRoster(){if(rosterPromise)return rosterPromise;rosterLoading=true;rosterPromise=(async()=>{try{sheetRoster=await loadRoster();sheetError=null;return true;}catch(e){sheetError=e.message;return false;}finally{rosterCheckedAt=Date.now();rosterLoading=false;rosterPromise=null;}})();return rosterPromise;}
+async function refreshRoster(blocking=true){if(rosterPromise){if(blocking)rosterLoading=true;return rosterPromise;}rosterLoading=blocking;rosterPromise=(async()=>{try{const fresh=await loadRoster();if(blocking||rosterLoading||(game.phase==='lobby'&&!game.players.size)){sheetRoster=fresh;sheetError=null;}return true;}catch(e){sheetError=e.message;return false;}finally{rosterCheckedAt=Date.now();rosterLoading=false;rosterPromise=null;}})();return rosterPromise;}
 const models=['zombie2','skeleton2','creeper2','warden2','irongolem2','wolf','fox','agent','witch2','bee2','enderman','piglinbrute2','mutantzombie','mutantdrowned','horrorwarden','chickenjockey','witherboss','enderdragon','chicken','evoker2','vindicator2'];
 const flyingModels=new Set(['enderdragon','witherboss','bee2']);
 const cleanName=s=>String(s||'').replace(/[<>\x00-\x1f]/g,'').trim().slice(0,16)||'Player';

@@ -278,6 +278,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 const coopMode = new URLSearchParams(location.search).get('multiplayer') === '1';
+const mobileCoop=coopMode&&matchMedia('(pointer:coarse)').matches;
 let coop = null;
 if (coopMode) document.documentElement.classList.add('coop-mode');
 
@@ -300,12 +301,12 @@ scene.fog = new THREE.Fog(SKY, 70, 230);            // หมอกจางๆ 
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 600);
 camera.rotation.order = 'YXZ';
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: !mobileCoop, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
 // Keep a direct-render escape hatch for classroom computers with limited GPUs.
 const visualParams = new URLSearchParams(location.search);
 const useBloom = visualParams.get('quality') !== 'low' && visualParams.get('bloom') !== '0';
-renderer.setPixelRatio(Math.min(devicePixelRatio, useBloom ? 1.5 : 1));
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobileCoop ? .8 : useBloom ? 1.5 : 1));
 renderer.shadowMap.enabled = !coopMode;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2161,7 +2162,7 @@ const waterMat = new THREE.MeshStandardMaterial({
 
 let worldMeshes = [];
 function rebuildWorld() {
-  for (const m of worldMeshes) { worldGroup.remove(m); m.dispose(); }
+  for (const m of worldMeshes) { worldGroup.remove(m); if(m.isInstancedMesh)m.dispose();else m.geometry.dispose(); }
   worldMeshes = [];
 
   const lists = new Map();               // id -> [x,y,z, ...] เฉพาะบล็อกที่มองเห็น
@@ -2187,6 +2188,14 @@ function rebuildWorld() {
     const id=Number(String(key).split(':')[0]);
     const isWater = id === WATER;
     const count = arr.length / 3;
+    if(coopMode&&!isWater){
+      // Emit only exposed faces; one draw per material/tile, no buried cube triangles.
+      const positions=[],normals=[],uvs=[],indices=[],src=boxGeo.attributes;
+      const directions=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+      for(let i=0;i<count;i++){const x=arr[i*3],y=arr[i*3+1],z=arr[i*3+2];for(let f=0;f<6;f++){const d=directions[f],neighbor=getBlock(x+d[0],y+d[1],z+d[2]);if(neighbor!==AIR&&neighbor!==WATER)continue;const base=positions.length/3;for(let v=0;v<4;v++){const n=f*4+v;positions.push(x+.5+src.position.getX(n),y+.5+src.position.getY(n),z+.5+src.position.getZ(n));normals.push(src.normal.getX(n),src.normal.getY(n),src.normal.getZ(n));uvs.push(src.uv.getX(n),src.uv.getY(n));}for(let j=0;j<6;j++)indices.push(base+boxGeo.index.getX(f*6+j)-f*4);}}
+      const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeBoundingSphere();
+      const mesh=new THREE.Mesh(geometry,BLOCKS[id].mats[2]);mesh.userData.terrainFaces=indices.length/6;mesh.userData.originalCubeTriangles=count*12;worldGroup.add(mesh);worldMeshes.push(mesh);continue;
+    }
     const mesh = new THREE.InstancedMesh(boxGeo, isWater ? waterMat : BLOCKS[id].mats, count);
     for (let i = 0; i < count; i++) {
       const x = arr[i * 3], y = arr[i * 3 + 1], z = arr[i * 3 + 2];
@@ -2219,7 +2228,7 @@ function regenerateWorld() {
   if (!coopMode) placeScoreMonuments();
   rebuildWorld();
 }
-regenerateWorld();
+if(!coopMode)regenerateWorld();
 
 /* ============================================================
    5) เมฆลอยชิลๆ
@@ -2607,6 +2616,8 @@ function updateAmbientLightning(dt) {
 
 function animate(now) {
   requestAnimationFrame(animate);
+  if(coopMode&&(!coop||coop.idle)){last=now;return;}
+  if(mobileCoop&&now-last<32)return;
   let dt = Math.min(0.05, (now - last) / 1000);
   last = now;
 
@@ -4466,7 +4477,7 @@ if (!coopMode) { setInterval(pollSheet, 8000); pollSheet(); }
 let craterSignature='';
 function syncCraters(craters){const sig=JSON.stringify(craters);if(sig===craterSignature)return;craterSignature=sig;voxels.fill(0);generateWorld();for(const c of craters){const cx=80+c.x,cz=80+c.z,r=c.radius||22,maxDepth=c.depth||9;for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(N,cx+r);x++)for(let z=Math.max(0,Math.floor(cz-r));z<Math.min(N,cz+r);z++){const d=Math.hypot(x-cx,z-cz);if(d>=r)continue;const depth=Math.ceil(maxDepth*(1-d/r));const top=terrainHeight(x,z);for(let y=top;y>Math.max(1,top-depth);y--)setBlock(x,y,z,AIR);}}rebuildWorld();}
 if (coopMode) {
-  import('/coop.js?v=20261209-sheet-sync').then(m => { coop = m.initCoop({THREE, scene, camera, renderer, mobGroundY, loadGLBModel, syncCraters, planetSources:spaceBodies}); }).catch(e => { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;z-index:999;color:white;background:#a00;padding:20px">โหลด multiplayer ไม่สำเร็จ โปรดเปิดผ่าน game server</div>'); console.error(e); });
+  import('/coop.js?v=20261209-mobile-perf').then(m => { coop = m.initCoop({THREE, scene, camera, renderer, mobGroundY, loadGLBModel, syncCraters, planetSources:spaceBodies}); }).catch(e => { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;z-index:999;color:white;background:#a00;padding:20px">โหลด multiplayer ไม่สำเร็จ โปรดเปิดผ่าน game server</div>'); console.error(e); });
 }
 //                    // ดึงทันทีตอนเปิดหน้า
 </script>
