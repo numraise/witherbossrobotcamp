@@ -4477,7 +4477,7 @@ if (!coopMode) { setInterval(pollSheet, 8000); pollSheet(); }
 let craterSignature='';
 function syncCraters(craters){const sig=JSON.stringify(craters);if(sig===craterSignature)return;craterSignature=sig;voxels.fill(0);generateWorld();for(const c of craters){const cx=80+c.x,cz=80+c.z,r=c.radius||22,maxDepth=c.depth||9;for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(N,cx+r);x++)for(let z=Math.max(0,Math.floor(cz-r));z<Math.min(N,cz+r);z++){const d=Math.hypot(x-cx,z-cz);if(d>=r)continue;const depth=Math.ceil(maxDepth*(1-d/r));const top=terrainHeight(x,z);for(let y=top;y>Math.max(1,top-depth);y--)setBlock(x,y,z,AIR);}}rebuildWorld();}
 if (coopMode) {
-  import('/coop.js?v=20261209-mobile-perf').then(m => { coop = m.initCoop({THREE, scene, camera, renderer, mobGroundY, loadGLBModel, syncCraters, planetSources:spaceBodies}); }).catch(e => { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;z-index:999;color:white;background:#a00;padding:20px">โหลด multiplayer ไม่สำเร็จ โปรดเปิดผ่าน game server</div>'); console.error(e); });
+  import('/coop.js?v=20261209-demo-label').then(m => { coop = m.initCoop({THREE, scene, camera, renderer, mobGroundY, loadGLBModel, syncCraters, planetSources:spaceBodies}); }).catch(e => { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;z-index:999;color:white;background:#a00;padding:20px">โหลด multiplayer ไม่สำเร็จ โปรดเปิดผ่าน game server</div>'); console.error(e); });
 }
 //                    // ดึงทันทีตอนเปิดหน้า
 </script>
