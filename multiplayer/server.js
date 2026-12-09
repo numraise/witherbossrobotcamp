@@ -48,6 +48,7 @@ function shiftTimers(g,amount){
  if(g.boss.special)for(const key of ['startAt','impactAt','endAt'])shift(g.boss.special,key);
 }
 function adminCommand(command,now){
+ if(command==='select-characters'){game=createGame();for(const socket of io.sockets.sockets.values())delete socket.data.player;return {ok:true};}
  if(command==='start'){if(game.phase!=='lobby')return {ok:false,message:'เกมเริ่มแล้ว'};game.phase='playing';game.boss.nextAttack=now+5000;return {ok:true};}
  if(command==='restart'){const players=game.players;game=createGame();game.players=players;for(const p of players.values()){const f=fighter(p.id,'player',p.slot,p.name);Object.assign(p,{x:f.x,z:f.z,y:0,vy:0,hp:300,maxHp:300,attackAt:0,superAt:0,attackFxUntil:0,superFxUntil:0,hurtFxUntil:0,guardUntil:0,guardAt:0,powerAt:0,powerFxUntil:0,input:f.input,lastInput:0,knockback:null,targetBody:null});applyTeam(p,sheetRoster?.[p.slot]);}game.phase='playing';game.boss.nextAttack=now+5000;return {ok:true};}
  if(command==='pause'){if(game.phase!=='playing')return {ok:false,message:'เกมยังไม่ได้เล่น'};game.phase='paused';game.pausedAt=now;return {ok:true};}
