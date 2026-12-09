@@ -39,3 +39,5 @@ Optional browser verification scripts currently require Playwright from a siblin
 Only runtime source, dependencies metadata, models, and sounds are published. Private admin keys, cached team data, backups and local previews are excluded.
 
 Character power (U): 20-second independent cooldown, requires being inside a boss red ring (distance <20). Damage is 2.5× the existing super attack (150% more); accepted hits count as super hits for 10 points. First-place leaderboard rows, including ties, are highlighted red.
+
+Admin Demo toggle freezes player and boss HP without disabling hits, cooldowns, scores, movement, hurt effects or terrain destruction. Demo stays enabled across Restart and Return to character selection until toggled off; server startup defaults to off. It does not heal or revive existing characters.
