@@ -48,12 +48,18 @@ function shiftTimers(g,amount){
  for(const p of [...g.players.values(),...g.ai])for(const key of ['attackAt','superAt','attackFxUntil','superFxUntil','hurtFxUntil','guardUntil','guardAt','powerAt','powerFxUntil'])shift(p,key);
  for(const hit of Object.values(g.boss.hits||{}))shift(hit,'until');
  for(const e of g.endermen||[])for(const key of ['attackAt','attackUntil','hurtUntil'])shift(e,key);
- for(const key of ['nextAttack','warningUntil','chargedUntil','upPowerUntil'])shift(g.boss,key);
+ for(const key of ['nextAttack','warningUntil','chargedUntil','upPowerUntil','burnUntil'])shift(g.boss,key);
  for(const p of g.players.values())if(p.knockback)p.knockback.until+=amount;
  for(const key of Object.keys(g.boss.skullNext||{}))g.boss.skullNext[key]+=amount;for(const bomb of g.skulls||[])for(const key of ['startAt','impactAt','endAt'])bomb[key]+=amount;
  if(g.boss.special)for(const key of ['startAt','impactAt','endAt'])shift(g.boss.special,key);
 }
 function adminCommand(command,now){
+ if(command==='secret-half'){
+  if(!['playing','paused'].includes(game.phase)||game.startup||game.boss.hp<=0)return {ok:false,message:'ใช้ได้ขณะมีรอบเกมที่พร้อมแล้ว'};
+  game.boss.hp/=2;game.boss.burnUntil=(game.pausedAt||now)+3000;
+  return {ok:true};
+ }
+
  if(command==='uppower'){
   if(game.phase!=='playing'||game.startup||game.boss.hidden||game.boss.hp<=0)return {ok:false,message:'ใช้ UpPower ได้ขณะเกมเริ่มและบอสปรากฏตัว'};
   if(game.boss.special||now<(game.boss.upPowerUntil||0))return {ok:false,message:'รอท่าปัจจุบันจบก่อน'};
