@@ -83,15 +83,22 @@ function performAction(g,p,name,now){
  if(name==='jump'){if(flyingModels.has(p.model))return {ok:false,message:'ใช้ปุ่มบินขึ้นและบินลง'};if(p.y>0||p.vy>0)return {ok:false,message:'รอลงพื้นก่อนกระโดด'};p.vy=agile(p)?26:7.5;return {ok:true};}
  if(name!=='attack'&&name!=='super'&&name!=='power')return {ok:false,message:'คำสั่งไม่ถูกต้อง'};
  if(g.boss.hp<=0)return {ok:false,message:'บอสตายแล้ว'};
- if(g.boss.hidden)return {ok:false,message:'บอสหายตัวอยู่'};if(name==='attack'&&!(g.endermen||[]).some(e=>e.hp>0&&Math.hypot(p.x-e.x,p.z-e.z)<12)&&g.boss.altitude>0&&p.y<.5)return {ok:false,message:'กระโดดก่อนโจมตีบอสที่ลอยอยู่'};
+ const minions=(g.endermen||[]).filter(e=>e.hp>0).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z));
+ if(!minions.length&&g.boss.hidden)return {ok:false,message:'บอสหายตัวอยู่'};
+ if(!minions.length&&name==='attack'&&g.boss.altitude>0&&p.y<.5)return {ok:false,message:'กระโดดก่อนโจมตีบอสที่ลอยอยู่'};
  const body=bossBodies(g.boss).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
- const ultimate=name==='power',special=name==='super'||ultimate, distance=Math.hypot(p.x-body.x,p.z-body.z), range=special?20:80, next=ultimate?(p.powerAt||0):special?p.superAt:p.attackAt;
+ const ultimate=name==='power',special=name==='super'||ultimate,distance=Math.hypot(p.x-body.x,p.z-body.z),range=special?20:80,next=ultimate?(p.powerAt||0):special?p.superAt:p.attackAt;
  if(now<next)return {ok:false,message:special?`ท่าไม้ตายพร้อมใน ${Math.ceil((next-now)/1000)} วินาที`:'รอสักครู่ก่อนโจมตีอีกครั้ง'};
- if(distance>=range&&(special||!(g.endermen||[]).some(e=>e.hp>0&&Math.hypot(p.x-e.x,p.z-e.z)<12)))return {ok:false,message:special?'ท่าไม้ตายต้องอยู่ภายในวงแดงของบอส (ระยะน้อยกว่า 20 บล็อก)':'เป้าหมายอยู่นอกสนามโจมตี'};
- const minions=(g.endermen||[]).filter(e=>e.hp>0&&Math.hypot(p.x-e.x,p.z-e.z)<(special?20:12)).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z));
+ if(distance>=range&&(special||!minions.length))return {ok:false,message:special?'ท่าไม้ตายต้องอยู่ภายในวงแดงของบอส (ระยะน้อยกว่า 20 บล็อก)':'เป้าหมายอยู่นอกสนามโจมตี'};
  const damage=(ultimate?(p.power||20)*15:special?(p.power||20)*6:(p.power||20))*(awakened(p)?1.2:1);
- if(minions.length){for(const e of special?minions:[minions[0]]){if(!g.demo)e.hp=Math.max(0,e.hp-damage);e.hurtUntil=now+600;}if(!special){p.targetBody=minions[0].id;p.attackAt=now+600;p.attackFxUntil=now+350;return {ok:true};}}
- if(now<(g.boss.chargedUntil||0)){if(!minions.length)return {ok:false,message:'บอสมีโล่ Charged! โจมตี Enderman ที่เข้ามาใกล้ก่อน'};p.targetBody=minions[0].id;if(ultimate){p.powerAt=now+20000;p.powerFxUntil=now+2200;}else{p.superAt=now+12000;p.superFxUntil=now+700;}return {ok:true};}
+ if(minions.length){
+  const target=minions[0],victims=special?minions.filter(e=>Math.hypot(e.x-target.x,e.z-target.z)<20):[target];
+  for(const e of victims){if(!g.demo)e.hp=Math.max(0,e.hp-damage);e.hurtUntil=now+600;}
+  p.targetBody=target.id;
+  if(ultimate){p.powerAt=now+20000;p.powerFxUntil=now+2200;}else if(special){p.superAt=now+12000;p.superFxUntil=now+700;}else{p.attackAt=now+600;p.attackFxUntil=now+350;}
+  return {ok:true}; // Even the hit killing the last minion never spills damage onto the boss.
+ }
+ if(now<(g.boss.chargedUntil||0))return {ok:false,message:'บอสมีโล่ Charged! รอโล่หมดก่อนโจมตีบอส'};
  const score=recordPlayer(g,p);if(score){score[special?'superHits':'normalHits']++;score.score+=special?10:1;}
  p.targetBody=body.id;g.boss.hits??={};g.boss.hits[body.id]={until:now+350,x:p.x,y:p.y,z:p.z};if(!g.demo)g.boss.hp=Math.max(0,g.boss.hp-(ultimate?(p.power||20)*15:special?(p.power||20)*6:(p.power||20))*(awakened(p)?1.2:1));if(ultimate){p.powerAt=now+20000;p.powerFxUntil=now+2200;}else if(special){p.superAt=now+12000;p.superFxUntil=now+700;}else{p.attackAt=now+600;p.attackFxUntil=now+350;}finishVictory(g,now);return {ok:true};
 }
