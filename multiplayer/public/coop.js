@@ -19,7 +19,7 @@ import {createBattleAudio} from './battle-audio.js?v=20261207-finale';
 import {frameBattle,framePlayerBattle,frameAdminBattle} from './admin-camera.js?v=20261209-mobile-perf';
 import {createCombatFx,createBossImpact} from './combat-fx.js?v=20261207-finale';
 // Bump this release label whenever shipping a new client build.
-const GAME_VERSION = '2026.12.10.5';
+const GAME_VERSION = '2026.12.10.6';
 
 export function initCoop({THREE,scene,camera,renderer,mobGroundY,loadGLBModel,syncCraters=()=>{},planetSources=[]}) {
  const leaderboardUI=createLeaderboard(()=>sendAdminCommand('restart'),()=>sendAdminCommand('select-characters'));
@@ -74,7 +74,7 @@ const powerLeft=Math.max(0,Math.ceil(((me.powerAt||0)-s.serverTime)/1000));$('po
  const enderButton=document.createElement('button');enderButton.dataset.command='enderman';enderButton.id='admin-enderman';enderButton.textContent='⚡ Enderman ×10 (P)';enderButton.title='เรียก Enderman 10 ตัว · HP 150 · บอสมีโล่ 10 วินาที';blastButton.after(enderButton);
  const powerButton=document.createElement('button');powerButton.id='admin-uppower';powerButton.dataset.command='uppower';powerButton.textContent='✦ UpPower (O)';powerButton.title='หยุดผู้เล่น 3 วินาที · บอส HP +1,000';enderButton.after(powerButton);
  document.querySelectorAll('#admin-panel [data-command]').forEach(b=>b.addEventListener('click',()=>sendAdminCommand(b.dataset.command)));
- addEventListener('keydown',e=>{if(adminMode&&adminReady&&!e.repeat&&e.ctrlKey&&e.shiftKey&&!e.altKey&&!e.metaKey&&e.code==='KeyX'&&!e.target.closest?.('input,select,textarea,[contenteditable="true"]')){e.preventDefault();sendAdminCommand('secret-half');}});
+ addEventListener('keydown',e=>{if(adminMode&&adminReady&&!e.repeat&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.metaKey&&e.code==='KeyX'&&!e.target.closest?.('input,select,textarea,[contenteditable="true"]')){e.preventDefault();sendAdminCommand('secret-half');}});
  addEventListener('keydown',e=>{if(!adminMode||!adminReady||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,select,textarea,[contenteditable="true"]'))return;if(e.code==='KeyH'){e.preventDefault();focusBattle();return;}const command={KeyL:'blastskull',KeyP:'enderman',KeyO:'uppower',KeyN:'blackhole',KeyM:'split',KeyB:'nether',KeyV:'star',KeyG:'giant',KeyR:'run',KeyJ:'hide'}[e.code];if(command){e.preventDefault();sendAdminCommand(command);}});
  const pad=$('pad'),stick=$('stick');function movePad(e){const r=pad.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width/2),z=(e.clientY-r.top-r.height/2)/(r.height/2),d=Math.hypot(x,z);if(d>1){x/=d;z/=d}joy={x,z};sendMovement();stick.style.transform=`translate(${x*r.width*.3}px,${z*r.height*.3}px)`;}function resetPad(){joy={x:0,z:0};sendMovement();stick.style.transform='';}pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);movePad(e)};pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))movePad(e)};pad.onpointerup=pad.onpointercancel=resetPad;
  let feedbackTimer;
