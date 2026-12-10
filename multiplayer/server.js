@@ -1,3 +1,4 @@
+const {summonEndermen,tickEndermen}=require('./endermen');
 const {beginRoundReady,markRoundReady,waitForRoundReady}=require('./round-ready');
 const {tickAutoFight}=require('./auto-fight');
 const {recordPlayer,liveScores,leaderboard,finishVictory}=require('./leaderboard');
@@ -23,10 +24,10 @@ const models=['zombie2','skeleton2','creeper2','warden2','irongolem2','wolf','fo
 const flyingModels=new Set(['enderdragon','witherboss','bee2']);
 const cleanName=s=>String(s||'').replace(/[<>\x00-\x1f]/g,'').trim().slice(0,16)||'Player';
 function fighter(id,kind,index,name){const a=index*Math.PI*2/4;return {id,kind,name,model:models[index%models.length],x:Math.cos(a)*17,z:Math.sin(a)*17,y:0,vy:0,hp:kind==='player'?300:100,maxHp:kind==='player'?300:100,attackAt:0,superAt:0,input:{x:0,z:0,attack:false,jump:false,super:false},lastInput:0,connected:true};}
-function createGame(){return {roundId:crypto.randomUUID(),demo:false,demoEndedAt:0,autoFight:{enabled:false,difficulty:'moderate',nextAt:0},scores:new Map(),leaderboard:[],endedAt:0,skulls:[],craters:[],phase:'lobby',players:new Map(),ai:[],boss:{x:0,z:0,hp:3000,maxHp:3000,nextAttack:0,warningUntil:0,hidden:false,altitude:0,special:null},pausedAt:0,lastActive:Date.now()};}
+function createGame(){return {roundId:crypto.randomUUID(),demo:false,demoEndedAt:0,autoFight:{enabled:false,difficulty:'moderate',nextAt:0},endermen:[],scores:new Map(),leaderboard:[],endedAt:0,skulls:[],craters:[],phase:'lobby',players:new Map(),ai:[],boss:{x:0,z:0,hp:3000,maxHp:3000,nextAttack:0,warningUntil:0,hidden:false,altitude:0,special:null},pausedAt:0,lastActive:Date.now()};}
 let game=createGame();
 function bossBodies(b){return (b.split?[[0,0],[-16,0],[8,14],[8,-14]]:[[0,0]]).map(([dx,dz],i)=>({id:i?'boss'+i:'boss',x:Math.max(-76,Math.min(76,b.x+dx)),z:Math.max(-76,Math.min(76,b.z+dz)),altitude:b.altitude||0}));}
-function snap(){return {roundId:game.roundId,startup:game.startup||null,roster:sheetRoster,rosterLoading,rosterStatus:getRosterStatus(),autoFight:game.autoFight,demo:game.demo,demoEndedAt:game.demoEndedAt,scores:liveScores(game),leaderboard:game.leaderboard,skulls:game.skulls,superRange:20,craters:game.craters,phase:game.phase,players:game.players.size,host:[...game.players.values()].filter(p=>p.connected).sort((a,b)=>a.slot-b.slot)[0]?.id||null,fighters:[...game.players.values(),...game.ai].map(({team,rank,power,slot,id,kind,name,model,x,y,z,hp,maxHp,connected,superAt,superFxUntil,attackFxUntil,hurtFxUntil,guardUntil,guardAt,powerAt,powerFxUntil,targetBody})=>({team,rank,power,slot,id,kind,name,model,x,y,z,hp,maxHp,connected,superAt,superFxUntil,attackFxUntil,hurtFxUntil,guardUntil,guardAt,powerAt,powerFxUntil,targetBody,awakened:hp>0&&hp<maxHp*.2})),boss:{...game.boss,bodies:bossBodies(game.boss),x:game.boss.x,z:game.boss.z,hp:game.boss.hp,maxHp:game.boss.maxHp,warning:!!game.boss.warningUntil,warningUntil:game.boss.warningUntil,hidden:game.boss.hidden,altitude:game.boss.altitude,special:game.boss.special},endedAt:game.endedAt,presentationTime:Date.now(),serverTime:game.endedAt||game.pausedAt||Date.now()};}
+function snap(){return {roundId:game.roundId,startup:game.startup||null,endermen:game.endermen||[],roster:sheetRoster,rosterLoading,rosterStatus:getRosterStatus(),autoFight:game.autoFight,demo:game.demo,demoEndedAt:game.demoEndedAt,scores:liveScores(game),leaderboard:game.leaderboard,skulls:game.skulls,superRange:20,craters:game.craters,phase:game.phase,players:game.players.size,host:[...game.players.values()].filter(p=>p.connected).sort((a,b)=>a.slot-b.slot)[0]?.id||null,fighters:[...game.players.values(),...game.ai].map(({team,rank,power,slot,id,kind,name,model,x,y,z,hp,maxHp,connected,superAt,superFxUntil,attackFxUntil,hurtFxUntil,guardUntil,guardAt,powerAt,powerFxUntil,targetBody})=>({team,rank,power,slot,id,kind,name,model,x,y,z,hp,maxHp,connected,superAt,superFxUntil,attackFxUntil,hurtFxUntil,guardUntil,guardAt,powerAt,powerFxUntil,targetBody,awakened:hp>0&&hp<maxHp*.2})),boss:{...game.boss,bodies:bossBodies(game.boss),x:game.boss.x,z:game.boss.z,hp:game.boss.hp,maxHp:game.boss.maxHp,warning:!!game.boss.warningUntil,warningUntil:game.boss.warningUntil,hidden:game.boss.hidden,altitude:game.boss.altitude,special:game.boss.special},endedAt:game.endedAt,presentationTime:Date.now(),serverTime:game.endedAt||game.pausedAt||Date.now()};}
 function reply(cb,result){if(typeof cb==='function')cb(result);}
 io.on('connection',socket=>{
  socket.on('join',(data,cb)=>{if(rosterLoading)return reply(cb,{error:'กำลังอัปเดตทีมจาก Google Sheet กรุณาลองอีกครั้ง'});if(socket.data.player)return reply(cb,{error:'เชื่อมต่อแล้ว'});if(!data||typeof data!=='object')return reply(cb,{error:'ข้อมูลไม่ถูกต้อง'});
@@ -46,12 +47,14 @@ function shiftTimers(g,amount){
  const shift=(o,key)=>{if(o[key])o[key]+=amount;};if(g.startup)shift(g.startup,'countdownAt');shift(g.autoFight,'nextAt');
  for(const p of [...g.players.values(),...g.ai])for(const key of ['attackAt','superAt','attackFxUntil','superFxUntil','hurtFxUntil','guardUntil','guardAt','powerAt','powerFxUntil'])shift(p,key);
  for(const hit of Object.values(g.boss.hits||{}))shift(hit,'until');
- for(const key of ['nextAttack','warningUntil'])shift(g.boss,key);
+ for(const e of g.endermen||[])for(const key of ['attackAt','attackUntil','hurtUntil'])shift(e,key);
+ for(const key of ['nextAttack','warningUntil','chargedUntil'])shift(g.boss,key);
  for(const p of g.players.values())if(p.knockback)p.knockback.until+=amount;
  for(const key of Object.keys(g.boss.skullNext||{}))g.boss.skullNext[key]+=amount;for(const bomb of g.skulls||[])for(const key of ['startAt','impactAt','endAt'])bomb[key]+=amount;
  if(g.boss.special)for(const key of ['startAt','impactAt','endAt'])shift(g.boss.special,key);
 }
 function adminCommand(command,now){
+ if(command==='enderman')return summonEndermen(game,now);
  if(command==='auto-fight'){game.autoFight.enabled=!game.autoFight.enabled;game.autoFight.nextAt=now+5000;return {ok:true};}
  if(['auto-easy','auto-moderate','auto-hard'].includes(command)){game.autoFight.difficulty=command.slice(5);game.autoFight.nextAt=now+5000;return {ok:true};}
  if(command==='demo'){game.demo=!game.demo;game.demoEndedAt=game.demo?0:now;return {ok:true};}
@@ -80,11 +83,15 @@ function performAction(g,p,name,now){
  if(name==='jump'){if(flyingModels.has(p.model))return {ok:false,message:'ใช้ปุ่มบินขึ้นและบินลง'};if(p.y>0||p.vy>0)return {ok:false,message:'รอลงพื้นก่อนกระโดด'};p.vy=agile(p)?26:7.5;return {ok:true};}
  if(name!=='attack'&&name!=='super'&&name!=='power')return {ok:false,message:'คำสั่งไม่ถูกต้อง'};
  if(g.boss.hp<=0)return {ok:false,message:'บอสตายแล้ว'};
- if(g.boss.hidden)return {ok:false,message:'บอสหายตัวอยู่'};if(name==='attack'&&g.boss.altitude>0&&p.y<.5)return {ok:false,message:'กระโดดก่อนโจมตีบอสที่ลอยอยู่'};
+ if(g.boss.hidden)return {ok:false,message:'บอสหายตัวอยู่'};if(name==='attack'&&!(g.endermen||[]).some(e=>e.hp>0&&Math.hypot(p.x-e.x,p.z-e.z)<12)&&g.boss.altitude>0&&p.y<.5)return {ok:false,message:'กระโดดก่อนโจมตีบอสที่ลอยอยู่'};
  const body=bossBodies(g.boss).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
  const ultimate=name==='power',special=name==='super'||ultimate, distance=Math.hypot(p.x-body.x,p.z-body.z), range=special?20:80, next=ultimate?(p.powerAt||0):special?p.superAt:p.attackAt;
  if(now<next)return {ok:false,message:special?`ท่าไม้ตายพร้อมใน ${Math.ceil((next-now)/1000)} วินาที`:'รอสักครู่ก่อนโจมตีอีกครั้ง'};
- if(distance>=range)return {ok:false,message:special?'ท่าไม้ตายต้องอยู่ภายในวงแดงของบอส (ระยะน้อยกว่า 20 บล็อก)':'เป้าหมายอยู่นอกสนามโจมตี'};
+ if(distance>=range&&(special||!(g.endermen||[]).some(e=>e.hp>0&&Math.hypot(p.x-e.x,p.z-e.z)<12)))return {ok:false,message:special?'ท่าไม้ตายต้องอยู่ภายในวงแดงของบอส (ระยะน้อยกว่า 20 บล็อก)':'เป้าหมายอยู่นอกสนามโจมตี'};
+ const minions=(g.endermen||[]).filter(e=>e.hp>0&&Math.hypot(p.x-e.x,p.z-e.z)<(special?20:12)).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z));
+ const damage=(ultimate?(p.power||20)*15:special?(p.power||20)*6:(p.power||20))*(awakened(p)?1.2:1);
+ if(minions.length){for(const e of special?minions:[minions[0]]){if(!g.demo)e.hp=Math.max(0,e.hp-damage);e.hurtUntil=now+600;}if(!special){p.targetBody=minions[0].id;p.attackAt=now+600;p.attackFxUntil=now+350;return {ok:true};}}
+ if(now<(g.boss.chargedUntil||0)){if(!minions.length)return {ok:false,message:'บอสมีโล่ Charged! โจมตี Enderman ที่เข้ามาใกล้ก่อน'};p.targetBody=minions[0].id;if(ultimate){p.powerAt=now+20000;p.powerFxUntil=now+2200;}else{p.superAt=now+12000;p.superFxUntil=now+700;}return {ok:true};}
  const score=recordPlayer(g,p);if(score){score[special?'superHits':'normalHits']++;score.score+=special?10:1;}
  p.targetBody=body.id;g.boss.hits??={};g.boss.hits[body.id]={until:now+350,x:p.x,y:p.y,z:p.z};if(!g.demo)g.boss.hp=Math.max(0,g.boss.hp-(ultimate?(p.power||20)*15:special?(p.power||20)*6:(p.power||20))*(awakened(p)?1.2:1));if(ultimate){p.powerAt=now+20000;p.powerFxUntil=now+2200;}else if(special){p.superAt=now+12000;p.superFxUntil=now+700;}else{p.attackAt=now+600;p.attackFxUntil=now+350;}finishVictory(g,now);return {ok:true};
 }
@@ -102,10 +109,11 @@ function tick(g,now,dt){if(g.phase==='playing'&&g.boss.hp<=0){finishVictory(g,no
  if(b.special?.type==='blackhole'&&!b.special.impacted){const k=Math.min(1,dt*3.5);p.x+=(b.special.x-p.x)*k;p.z+=(b.special.z-p.z)*k;p.y+=(6-p.y)*k;p.vy=0;continue;}
  if(p.knockback&&now<p.knockback.until){const k=p.knockback;p.x=Math.max(-78,Math.min(78,p.x+k.vx*dt));p.z=Math.max(-78,Math.min(78,p.z+k.vz*dt));k.vy-=18*dt;p.y=Math.max(0,p.y+k.vy*dt);p.vy=k.vy;continue;}p.knockback=null;
  let dx=b.x-p.x,dz=b.z-p.z,dist=Math.hypot(dx,dz)||1;
- if(p.kind==='ai'){if(b.hidden){if(!p.search||Math.hypot(p.x-p.search.x,p.z-p.search.z)<1)p.search={x:Math.random()*48-24,z:Math.random()*48-24};const d=Math.hypot(p.search.x-p.x,p.search.z-p.z)||1;p.x+=(p.search.x-p.x)/d*3*dt;p.z+=(p.search.z-p.z)/d*3*dt;continue;}if(b.altitude>0&&p.y===0&&now>=(p.jumpAt||0)){p.vy=7.5;p.jumpAt=now+1500;}if(b.warningUntil&&dist<12){p.x-=dx/dist*6*dt;p.z-=dz/dist*6*dt;}else if(!b.warningUntil&&!b.special&&dist>6){p.x+=dx/dist*3*dt;p.z+=dz/dist*3*dt;}if(!b.warningUntil&&!b.special&&dist<7.5&&(!b.altitude||p.y>.5)&&now>=p.attackAt){if(!g.demo)b.hp=Math.max(0,b.hp-(p.power||5));p.attackFxUntil=now+350;p.attackAt=now+1300+(Number(p.id.slice(2))%5)*90;}}
+ if(p.kind==='ai'){if(b.hidden){if(!p.search||Math.hypot(p.x-p.search.x,p.z-p.search.z)<1)p.search={x:Math.random()*48-24,z:Math.random()*48-24};const d=Math.hypot(p.search.x-p.x,p.search.z-p.z)||1;p.x+=(p.search.x-p.x)/d*3*dt;p.z+=(p.search.z-p.z)/d*3*dt;continue;}if(b.altitude>0&&p.y===0&&now>=(p.jumpAt||0)){p.vy=7.5;p.jumpAt=now+1500;}if(b.warningUntil&&dist<12){p.x-=dx/dist*6*dt;p.z-=dz/dist*6*dt;}else if(!b.warningUntil&&!b.special&&dist>6){p.x+=dx/dist*3*dt;p.z+=dz/dist*3*dt;}if(!b.warningUntil&&!b.special&&dist<7.5&&(!b.altitude||p.y>.5)&&now>=p.attackAt){if(!g.demo&&now>=(b.chargedUntil||0))b.hp=Math.max(0,b.hp-(p.power||5));p.attackFxUntil=now+350;p.attackAt=now+1300+(Number(p.id.slice(2))%5)*90;}}
  else if(p.connected&&now-p.lastInput<500){p.x=Math.max(-78,Math.min(78,p.x+p.input.x*(agile(p)?36:18)*dt));p.z=Math.max(-78,Math.min(78,p.z+p.input.z*(agile(p)?36:18)*dt));}
  if(flyingModels.has(p.model)){p.vy=0;if(p.kind==='player'&&p.connected&&now-p.lastInput<500)p.y=Math.max(0,Math.min(24,p.y+(p.input.fly||0)*18*dt));else if(p.kind==='ai'&&!b.hidden)p.y+=Math.sign((b.altitude||2)-p.y)*Math.min(3*dt,Math.abs((b.altitude||2)-p.y));}else if(p.y>0||p.vy>0){p.vy-=18*dt;p.y=Math.max(0,p.y+p.vy*dt);if(p.y===0)p.vy=0;}}
  if(b.warningUntil&&now>=b.warningUntil){for(const p of all)if(p.hp>0&&bossBodies(b).some(body=>Math.hypot(p.x-body.x,p.z-body.z)<20)&&p.y<1.3){hurt(p,25,b,now,g.demo);}b.attackFxUntil=now+700;b.warningUntil=0;b.nextAttack=now+(b.giant?2500:5000);}
+ tickEndermen(g,now,dt,hurt);
  if(b.hp>0&&!b.hidden)tickSkulls(g,now,bossBodies(b),(p,d,source,t)=>hurt(p,d,source,t,g.demo));
  if(b.hp<=0)finishVictory(g,now);else if(all.length&&all.every(p=>p.hp<=0)){g.phase='lost';g.endedAt=now;g.leaderboard=leaderboard(g);}if(g.phase!=='playing'){b.special=null;g.skulls=[];}}
 setInterval(()=>{const now=Date.now();if(!adminSockets.size&&![...game.players.values()].some(p=>p.connected)&&now-game.lastActive>120000)game=createGame();tick(game,now,.05);io.volatile.emit('state',snap());},50).unref();
