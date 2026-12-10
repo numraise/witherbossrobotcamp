@@ -20,7 +20,7 @@ The roster is read from Google Sheets on first start. Subsequent offline starts 
 
 ## Controls and scoring
 
-Admin: V Star Slam, B Nether Burst, N Black Hole, L Blast Skull Bomb, M split/merge, G Giant, R Run, J hide, H fit; wheel zooms.
+Admin: P Charged Enderman ×10, V Star Slam, B Nether Burst, N Black Hole, L Blast Skull Bomb, M split/merge, G Giant, R Run, J hide, H fit; wheel zooms.
 Players: on-screen controls, or WASD, J attack, K special, U character power, G Guard, Space jump/ascend, Shift descend.
 Final score = remaining HP / 5 + normal hits + special hits × 10.
 
