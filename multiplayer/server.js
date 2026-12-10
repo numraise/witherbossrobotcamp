@@ -48,12 +48,19 @@ function shiftTimers(g,amount){
  for(const p of [...g.players.values(),...g.ai])for(const key of ['attackAt','superAt','attackFxUntil','superFxUntil','hurtFxUntil','guardUntil','guardAt','powerAt','powerFxUntil'])shift(p,key);
  for(const hit of Object.values(g.boss.hits||{}))shift(hit,'until');
  for(const e of g.endermen||[])for(const key of ['attackAt','attackUntil','hurtUntil'])shift(e,key);
- for(const key of ['nextAttack','warningUntil','chargedUntil'])shift(g.boss,key);
+ for(const key of ['nextAttack','warningUntil','chargedUntil','upPowerUntil'])shift(g.boss,key);
  for(const p of g.players.values())if(p.knockback)p.knockback.until+=amount;
  for(const key of Object.keys(g.boss.skullNext||{}))g.boss.skullNext[key]+=amount;for(const bomb of g.skulls||[])for(const key of ['startAt','impactAt','endAt'])bomb[key]+=amount;
  if(g.boss.special)for(const key of ['startAt','impactAt','endAt'])shift(g.boss.special,key);
 }
 function adminCommand(command,now){
+ if(command==='uppower'){
+  if(game.phase!=='playing'||game.startup||game.boss.hidden||game.boss.hp<=0)return {ok:false,message:'ใช้ UpPower ได้ขณะเกมเริ่มและบอสปรากฏตัว'};
+  if(game.boss.special||now<(game.boss.upPowerUntil||0))return {ok:false,message:'รอท่าปัจจุบันจบก่อน'};
+  game.boss.hp+=1000;game.boss.maxHp=Math.max(game.boss.maxHp,game.boss.hp);game.boss.upPowered=true;game.boss.upPowerUntil=now+3000;game.boss.warningUntil=0;game.boss.nextAttack=now+8000;game.autoFight.nextAt=now+11000;
+  return {ok:true};
+ }
+
  if(command==='enderman')return summonEndermen(game,now);
  if(command==='auto-fight'){game.autoFight.enabled=!game.autoFight.enabled;game.autoFight.nextAt=now+5000;return {ok:true};}
  if(['auto-easy','auto-moderate','auto-hard'].includes(command)){game.autoFight.difficulty=command.slice(5);game.autoFight.nextAt=now+5000;return {ok:true};}
@@ -71,10 +78,11 @@ function adminCommand(command,now){
  if(['star','nether','blackhole','blastskull'].includes(command)){const result=castBossSpecial(game,command,now);if(result.ok)game.autoFight.nextAt=game.boss.special.endAt+8000;return result;}
  return {ok:false,message:'คำสั่งไม่ถูกต้อง'};
 }
-function castBossSpecial(g,command,now){if(g.startup)return {ok:false,message:'รอผู้เล่นพร้อมและนับถอยหลังก่อน'};if(g.phase!=='playing'||g.boss.hp<=0)return {ok:false,message:'ใช้ได้ขณะเกมดำเนินอยู่'};if(g.boss.hidden)return {ok:false,message:'บอสหายตัวอยู่ จึงโจมตีไม่ได้'};if(g.boss.special)return {ok:false,message:'รอท่าปัจจุบันจบก่อน'};g.boss.special={type:command,startAt:now,impactAt:now+3000,endAt:now+(command==='blackhole'?5500:command==='blastskull'?6000:4500),impacted:false,x:g.boss.x,z:g.boss.z,previousAltitude:g.boss.altitude,originY:g.boss.altitude||0,origins:command==='blackhole'?[{id:'boss',x:g.boss.x,z:g.boss.z}]:bossBodies(g.boss)};if(command==='blackhole'){g.boss.altitude=Math.max(12,g.boss.altitude);g.boss.warningUntil=0;}return {ok:true};}
+function castBossSpecial(g,command,now){if(now<(g.boss.upPowerUntil||0))return {ok:false,message:'รอ UpPower จบก่อน'};if(g.startup)return {ok:false,message:'รอผู้เล่นพร้อมและนับถอยหลังก่อน'};if(g.phase!=='playing'||g.boss.hp<=0)return {ok:false,message:'ใช้ได้ขณะเกมดำเนินอยู่'};if(g.boss.hidden)return {ok:false,message:'บอสหายตัวอยู่ จึงโจมตีไม่ได้'};if(g.boss.special)return {ok:false,message:'รอท่าปัจจุบันจบก่อน'};g.boss.special={type:command,startAt:now,impactAt:now+3000,endAt:now+(command==='blackhole'?5500:command==='blastskull'?6000:4500),impacted:false,x:g.boss.x,z:g.boss.z,previousAltitude:g.boss.altitude,originY:g.boss.altitude||0,origins:command==='blackhole'?[{id:'boss',x:g.boss.x,z:g.boss.z}]:bossBodies(g.boss)};if(command==='blackhole'){g.boss.altitude=Math.max(12,g.boss.altitude);g.boss.warningUntil=0;}return {ok:true};}
 const agile=p=>p.kind==='player'&&[3,4].includes(p.rank??(p.slot+1));
 function awakened(p){return p.kind==='player'&&p.hp>0&&p.maxHp>0&&p.hp<p.maxHp*.2;}
 function performAction(g,p,name,now){
+ if(now<(g.boss.upPowerUntil||0))return {ok:false,message:'ถูก UpPower หยุดไว้ 3 วินาที'};
  if(g.startup)return {ok:false,message:'กำลังเตรียมรอบใหม่ รอนับถอยหลังจบก่อน'};
  if(!p||!p.connected)return {ok:false,message:'ยังไม่ได้เชื่อมต่อ'};
  if(g.phase!=='playing')return {ok:false,message:'รอผู้จัดกดเริ่มเกมก่อน'};
@@ -102,17 +110,17 @@ function performAction(g,p,name,now){
  const score=recordPlayer(g,p);if(score){score[special?'superHits':'normalHits']++;score.score+=special?10:1;}
  p.targetBody=body.id;g.boss.hits??={};g.boss.hits[body.id]={until:now+350,x:p.x,y:p.y,z:p.z};if(!g.demo)g.boss.hp=Math.max(0,g.boss.hp-(ultimate?(p.power||20)*15:special?(p.power||20)*6:(p.power||20))*(awakened(p)?1.2:1));if(ultimate){p.powerAt=now+20000;p.powerFxUntil=now+2200;}else if(special){p.superAt=now+12000;p.superFxUntil=now+700;}else{p.attackAt=now+600;p.attackFxUntil=now+350;}finishVictory(g,now);return {ok:true};
 }
-function cancelBossAttacks(g,now){const b=g.boss;if(b.special?.type==='blackhole')b.altitude=b.special.previousAltitude??0;b.special=null;b.warningUntil=0;b.attackFxUntil=0;b.nextAttack=now+5000;b.skullNext={boss:now+4000};g.skulls=[];for(const p of [...g.players.values(),...g.ai])p.knockback=null;}
+function cancelBossAttacks(g,now){const b=g.boss;b.upPowerUntil=0;if(b.special?.type==='blackhole')b.altitude=b.special.previousAltitude??0;b.special=null;b.warningUntil=0;b.attackFxUntil=0;b.nextAttack=now+5000;b.skullNext={boss:now+4000};g.skulls=[];for(const p of [...g.players.values(),...g.ai])p.knockback=null;}
 function hurt(p,damage,b,now,demo=false){if(b.hidden)return;if(!demo)p.hp=Math.max(0,p.hp-damage*(b.giant?2:1)*(now<(p.guardUntil||0)?.35:1));p.hurtFxUntil=now+650;}
 function tick(g,now,dt){if(g.phase==='playing'&&g.boss.hp<=0){finishVictory(g,now);return;}for(const [id,p] of g.players)if(!p.connected&&now-p.disconnectedAt>=60000){recordPlayer(g,p);g.players.delete(id);};if(g.phase!=='playing')return;if(waitForRoundReady(g,now))return;
- const all=[...g.players.values(),...g.ai],b=g.boss;if(b.hidden)cancelBossAttacks(g,now);tickAutoFight(g,now,castBossSpecial);if(!['blackhole','blastskull'].includes(b.special?.type)){
+ const all=[...g.players.values(),...g.ai],b=g.boss;if(b.hidden)cancelBossAttacks(g,now);tickAutoFight(g,now,castBossSpecial);if(now>=(b.upPowerUntil||0)&&!['blackhole','blastskull'].includes(b.special?.type)){
  const targets=all.filter(p=>p.hp>0&&p.connected).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
  const target=targets[0];if(target){b.targetPlayer=target.id;const d=Math.hypot(target.x-b.x,target.z-b.z),step=Math.min(Math.max(0,d-6),(b.mode==='walk'?3:['run','giant'].includes(b.mode)?20:8)*dt);if(d>.001){b.x+=(target.x-b.x)/d*step;b.z+=(target.z-b.z)/d*step;}}else b.targetPlayer=null;
  }if(!b.hidden&&!b.warningUntil&&!b.special&&now>=b.nextAttack)b.warningUntil=now+2000;
  if(b.special&&!b.special.impacted&&b.special.type!=='blackhole')b.special.origins=bossBodies(b);
  if(b.special&&now>=b.special.impactAt&&!b.special.impacted){for(const p of all){if(p.hp<=0||(b.special.type==='blastskull'&&Math.hypot(p.x-b.special.x,p.z-b.special.z)>50))continue;if(b.special.type==='blastskull'){b.special.hitIds??=[];b.special.hitIds.push(p.id);}hurt(p,b.special.type==='star'?p.hp*.1:b.special.type==='blackhole'?22.5:b.special.type==='blastskull'?30:15,b,now,g.demo);if(b.special.type==='blackhole'){const angle=(p.slot??0)*Math.PI/2+Math.PI/4;p.knockback={vx:Math.cos(angle)*22,vz:Math.sin(angle)*22,vy:12,until:now+1200};}}for(const o of b.special.type==='blastskull'?[]:b.special.origins||[{x:b.x,z:b.z}])g.craters.push({x:o.x,z:o.z,radius:22,depth:9});if(g.craters.length>30)g.craters.splice(0,g.craters.length-30);if(b.special.type==='blastskull'){b.skullNext??={};b.skullNext.boss=now;}b.special.impacted=true;}if(b.special&&now>=b.special.endAt){if(b.special.type==='blackhole')b.altitude=b.special.previousAltitude||0;b.special=null;b.nextAttack=now+5000;}
  if(b.special?.type==='blastskull'&&b.special.impacted){const sp=b.special;sp.hitIds??=[];for(const p of all){if(p.hp>0&&!sp.hitIds.includes(p.id)&&Math.hypot(p.x-sp.x,p.z-sp.z)<=50){hurt(p,30,b,now,g.demo);sp.hitIds.push(p.id);}}}
- for(const p of all){if(p.hp<=0)continue;
+ for(const p of all){if(p.hp<=0||now<(b.upPowerUntil||0))continue;
  if(b.special?.type==='blackhole'&&!b.special.impacted){const k=Math.min(1,dt*3.5);p.x+=(b.special.x-p.x)*k;p.z+=(b.special.z-p.z)*k;p.y+=(6-p.y)*k;p.vy=0;continue;}
  if(p.knockback&&now<p.knockback.until){const k=p.knockback;p.x=Math.max(-78,Math.min(78,p.x+k.vx*dt));p.z=Math.max(-78,Math.min(78,p.z+k.vz*dt));k.vy-=18*dt;p.y=Math.max(0,p.y+k.vy*dt);p.vy=k.vy;continue;}p.knockback=null;
  let dx=b.x-p.x,dz=b.z-p.z,dist=Math.hypot(dx,dz)||1;
