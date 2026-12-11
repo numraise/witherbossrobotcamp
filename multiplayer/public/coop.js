@@ -19,7 +19,7 @@ import {createBattleAudio} from './battle-audio.js?v=20261207-finale';
 import {frameBattle,framePlayerBattle,frameAdminBattle} from './admin-camera.js?v=20261209-mobile-perf';
 import {createCombatFx,createBossImpact} from './combat-fx.js?v=20261207-finale';
 // Bump this release label whenever shipping a new client build.
-const GAME_VERSION = '2026.12.11.1';
+const GAME_VERSION = '2026.12.11.2';
 
 export function initCoop({THREE,scene,camera,renderer,mobGroundY,loadGLBModel,syncCraters=()=>{},planetSources=[]}) {
  const leaderboardUI=createLeaderboard(()=>sendAdminCommand('restart'),()=>sendAdminCommand('select-characters'));

@@ -40,7 +40,7 @@ Only runtime source, dependencies metadata, models, and sounds are published. Pr
 
 Character power (U): 20-second independent cooldown, requires being inside a boss red ring (distance <20). Damage is 2.5× the existing super attack (150% more); accepted hits count as super hits for 10 points. First-place leaderboard rows, including ties, are highlighted red.
 
-Admin Demo toggle freezes player and boss HP without disabling hits, cooldowns, scores, movement, hurt effects or terrain destruction. Demo stays enabled across Restart and Return to character selection until toggled off; server startup defaults to off. It does not heal or revive existing characters.
+Admin Demo toggle freezes player and boss HP without disabling hits, cooldowns, movement, hurt effects or terrain destruction. Demo stays enabled across Restart and Return to character selection until toggled off; server startup defaults to off. It does not heal or revive existing characters.
 
 Character selection refreshes Google Sheet data about every 10 seconds while the lobby has no claimed players. Once a player claims a rank, the roster stays fixed for that round. Admin “หน้าเลือกตัวละคร” clears claims and refreshes the sheet before ranks unlock. Selection receives the same roster used by the server for team, score-tab Total Life and mobs-tab power. An offline fallback is labelled explicitly; saved-cache write failures do not replace a successful live read with old data.
 
@@ -61,3 +61,5 @@ Version 2026.12.10.4: Admin UpPower (O) immediately adds 1,000 boss HP, expandin
 Version 2026.12.10.6: Admin-only hidden shortcut X halves current boss HP on every distinct key press (no key-repeat), then shows a three-second instanced flame effect on the boss and split bodies. No public button is displayed. This administrative override bypasses Demo/charged shields and minion targeting, adds no player score, and leaves max HP unchanged. It is rejected during readiness, lobby and finished rounds. Pause freezes the flame duration; restart clears it.
 
 Version 2026.12.11.1: Boss starting HP scales to 3,000 per connected player (1–4 players, up to 12,000). Start/restart computes the round budget. If more players join during a round, only the extra player budget is added to current/max HP. The participant high-water mark never drops within a round, so reconnecting cannot repeatedly heal the boss. Scoring, individual damage and Sheet team stats are unchanged.
+
+Version 2026.12.11.2: Demo attacks no longer add normal/special hit counts or competitive points. Real points earned before entering Demo remain intact. Leaving Demo resumes scoring without importing practice hits. Boss HP party scaling remains active.

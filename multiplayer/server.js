@@ -114,7 +114,7 @@ function performAction(g,p,name,now){
   return {ok:true}; // Even the hit killing the last minion never spills damage onto the boss.
  }
  if(now<(g.boss.chargedUntil||0))return {ok:false,message:'บอสมีโล่ Charged! รอโล่หมดก่อนโจมตีบอส'};
- const score=recordPlayer(g,p);if(score){score[special?'superHits':'normalHits']++;score.score+=special?10:1;}
+ const score=recordPlayer(g,p);if(score&&!g.demo){score[special?'superHits':'normalHits']++;score.score+=special?10:1;}
  p.targetBody=body.id;g.boss.hits??={};g.boss.hits[body.id]={until:now+350,x:p.x,y:p.y,z:p.z};if(!g.demo)g.boss.hp=Math.max(0,g.boss.hp-(ultimate?(p.power||20)*15:special?(p.power||20)*6:(p.power||20))*(awakened(p)?1.2:1));if(ultimate){p.powerAt=now+20000;p.powerFxUntil=now+2200;}else if(special){p.superAt=now+12000;p.superFxUntil=now+700;}else{p.attackAt=now+600;p.attackFxUntil=now+350;}finishVictory(g,now);return {ok:true};
 }
 function cancelBossAttacks(g,now){const b=g.boss;b.upPowerUntil=0;if(b.special?.type==='blackhole')b.altitude=b.special.previousAltitude??0;b.special=null;b.warningUntil=0;b.attackFxUntil=0;b.nextAttack=now+5000;b.skullNext={boss:now+4000};g.skulls=[];for(const p of [...g.players.values(),...g.ai])p.knockback=null;}
